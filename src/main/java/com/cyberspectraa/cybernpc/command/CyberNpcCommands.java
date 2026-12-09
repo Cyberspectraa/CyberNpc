@@ -42,6 +42,7 @@ public final class CyberNpcCommands {
                                                 EntityArgument.getEntity(ctx, "target")))))));
         RiftDepartureCommands.register(event);
         FriendshipCommands.register(event);
+        TownLandmarkCommands.register(event);
     }
 
 

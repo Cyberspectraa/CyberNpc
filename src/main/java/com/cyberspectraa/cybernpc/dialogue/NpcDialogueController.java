@@ -9,6 +9,7 @@ import com.cyberspectraa.cybernpc.intro.CyberIntroService;
 import com.cyberspectraa.cybernpc.network.CyberNpcNetwork;
 import com.cyberspectraa.cybernpc.network.DialogueOpenPacket;
 import com.cyberspectraa.cybernpc.service.NpcServiceRole;
+import com.cyberspectraa.cybernpc.town.TownLandmarks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -243,6 +244,31 @@ public final class NpcDialogueController {
             .findFirst().orElseThrow().label();
         String page = session.page();
 
+        if (action.startsWith("area_")) {
+            String next = page;
+            String reply = "Which place are you looking for?";
+            if (action.equals("area_more")) {
+                next = "area_more";
+                reply = "What else would you like to talk about?";
+            } else if (action.equals("area_back")) {
+                next = "root";
+                reply = "What else would you like to know?";
+            } else if (action.startsWith("area_list_")) {
+                next = action;
+            } else if (action.startsWith("area_loc_")) {
+                String id = action.substring("area_loc_".length());
+                reply = knownPlaces(player, npc).stream().filter(p -> p.id().equals(id))
+                        .findFirst().map(p -> p.directions(player.blockPosition()))
+                        .orElse("I'm not sure where that place is anymore.");
+            }
+            SESSIONS.put(player.getUUID(), new Session(npc.getUUID(), next,
+                    player.level().getGameTime() + SESSION_LIFETIME));
+            send(player, npc, next, playerLine, reply);
+            return;
+        }
+        // The extra topics page preserves the final authored root choice.
+        if ("area_more".equals(page)) page = "root";
+
         if (TownCharacterDialogue.recognises(npc)) {
             TownCharacterDialogue.Transition reply =
                     TownCharacterDialogue.advance(player, npc, page, action);
@@ -381,8 +407,41 @@ public final class NpcDialogueController {
             ServerPlayer player, CyberNpcEntity npc, String page) {
         NpcServiceRole role = NpcServiceRole.fromRole(npc.getRole());
         List<DialogueView.Option> options = new ArrayList<>();
-        if (TownCharacterDialogue.recognises(npc)) {
-            return TownCharacterDialogue.options(player, npc, page);
+        boolean authored = TownCharacterDialogue.recognises(npc);
+        if (page.startsWith("area_")) {
+            if (authored && TownCharacterDialogue.options(player, npc, "root").size() <= 1)
+                return TownCharacterDialogue.options(player, npc, "root");
+            if ("area_more".equals(page)) {
+                List<DialogueView.Option> original = TownCharacterDialogue.options(player, npc, "root");
+                if (original.size() == 8) options.add(original.get(6));
+                if (!knownPlaces(player, npc).isEmpty())
+                    options.add(option("area_list_0", "Can you give me directions?"));
+                options.add(option("area_back", "Back to other topics."));
+                options.add(option("leave", "See you."));
+                return List.copyOf(options);
+            }
+            List<TownLandmarks.Place> places = knownPlaces(player, npc);
+            int last = Math.max(0, (places.size() - 1) / 5);
+            int requested = page.startsWith("area_list_")
+                    ? Integer.parseInt(page.substring("area_list_".length())) : 0;
+            int number = Math.max(0, Math.min(last, requested));
+            for (int i = number * 5; i < Math.min(places.size(), number * 5 + 5); i++) {
+                var place = places.get(i);
+                options.add(option("area_loc_" + place.id(), "Where is " + place.name() + "?"));
+            }
+            if (number > 0) options.add(option("area_list_" + (number - 1), "Previous places."));
+            if (number < last) options.add(option("area_list_" + (number + 1), "More places."));
+            options.add(option("area_back", "Back to other topics."));
+            return List.copyOf(options);
+        }
+        if (authored) {
+            List<DialogueView.Option> original = TownCharacterDialogue.options(player, npc, page);
+            if (!"root".equals(page) || original.size() <= 1 || knownPlaces(player, npc).isEmpty())
+                return original;
+            options.addAll(original);
+            if (options.size() == 8) options.set(6, option("area_more", "More topics and directions."));
+            else options.add(options.size() - 1, option("area_list_0", "Can you give me directions?"));
+            return List.copyOf(options);
         }
         if (page.startsWith("intro_")) {
             String next = switch (page) {
@@ -472,8 +531,14 @@ public final class NpcDialogueController {
                 options.add(option("how_are_you", "How have you been?"));
             }
         }
+        if (options.size() < 7 && !knownPlaces(player, npc).isEmpty())
+            options.add(option("area_list_0", "Can you give me directions?"));
         options.add(option("leave", "Farewell."));
         return List.copyOf(options);
+    }
+
+    private static List<TownLandmarks.Place> knownPlaces(ServerPlayer player, CyberNpcEntity npc) {
+        return TownLandmarks.get(player.serverLevel()).nearby(player.serverLevel(), npc.blockPosition());
     }
 
     private static boolean pope(CyberNpcEntity npc) {
