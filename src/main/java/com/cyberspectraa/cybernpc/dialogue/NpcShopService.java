@@ -12,11 +12,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -29,11 +32,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Each authored Shopkeeper owns their own NBT-backed, infinite-supply catalogue
- * of buy and sell offers. Pricing and payment are server authoritative.
- *
- * Old global demo stock was never attached to an NPC, so new merchants start
- * empty until an operator configures them. Never consume bank balances.
+ * Existing manual offers remain intact. Each merchant also has a limited,
+ * rotating daily catalogue of safe vanilla goods. Payments remain authoritative.
  */
 @Mod.EventBusSubscriber(modid = CyberNpc.MOD_ID)
 public final class NpcShopService {
@@ -45,7 +45,8 @@ public final class NpcShopService {
     private static final long SESSION_TICKS = 2400L;
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 
-    public record Offer(ItemStack sample, int count, long price) {
+    public record Offer(ItemStack sample, int count, long price, int dailySlot) {
+        public Offer(ItemStack sample, int count, long price) { this(sample, count, price, -1); }
         public Offer {
             sample = sample.copy();
             sample.setCount(1);
@@ -58,7 +59,21 @@ public final class NpcShopService {
         }
     }
 
-    private record Session(UUID merchant, long expiresAt) {}
+    private record Session(UUID merchant, long expiresAt, List<Offer> buy, List<Offer> sell) {}
+    private record DailyGood(Item item, int bundle, long price) {}
+    private static final String DAILY = "CyberNpcDailyStock";
+    private static final int DAILY_OFFERS = 6;
+    private static final int DAILY_BUNDLES = 8;
+    private static final List<DailyGood> SAFE_GOODS = List.of(
+            new DailyGood(Items.BREAD, 4, 5), new DailyGood(Items.APPLE, 4, 5),
+            new DailyGood(Items.CARROT, 4, 4), new DailyGood(Items.POTATO, 4, 4),
+            new DailyGood(Items.BAKED_POTATO, 4, 5), new DailyGood(Items.WHEAT, 4, 4),
+            new DailyGood(Items.BEETROOT, 4, 4), new DailyGood(Items.TORCH, 8, 5),
+            new DailyGood(Items.STRING, 4, 5), new DailyGood(Items.PAPER, 8, 6),
+            new DailyGood(Items.STICK, 8, 3), new DailyGood(Items.COBBLESTONE, 16, 4),
+            new DailyGood(Items.OAK_PLANKS, 8, 5), new DailyGood(Items.SPRUCE_PLANKS, 8, 5),
+            new DailyGood(Items.GLASS, 8, 8), new DailyGood(Items.COAL, 4, 6),
+            new DailyGood(Items.CLAY_BALL, 4, 5), new DailyGood(Items.WHITE_WOOL, 4, 8));
     private NpcShopService() {}
 
     public static boolean isShopkeeper(CyberNpcEntity npc) {
@@ -71,7 +86,7 @@ public final class NpcShopService {
                 && player.distanceToSqr(npc) <= 36D;
     }
 
-    private static List<Offer> offers(CyberNpcEntity npc, boolean selling) {
+    private static List<Offer> manualOffers(CyberNpcEntity npc, boolean selling) {
         CompoundTag shop = npc.getPersistentData().getCompound(DATA);
         ListTag list = shop.getList(selling ? "Sell" : "Buy", Tag.TAG_COMPOUND);
         List<Offer> result = new ArrayList<>();
@@ -85,6 +100,51 @@ public final class NpcShopService {
             result.add(new Offer(item, count, price));
         }
         return result;
+    }
+
+    private static CompoundTag dailyState(CyberNpcEntity npc) {
+        CompoundTag persistent = npc.getPersistentData();
+        CompoundTag state = persistent.getCompound(DAILY);
+        long day = npc.level() instanceof ServerLevel level
+                ? Math.floorDiv(level.getServer().overworld().getDayTime(), 24000L)
+                : 0L;
+        // A backward time command cannot replenish the same day's stock.
+        if (!state.contains("Day", Tag.TAG_LONG) || day > state.getLong("Day")) {
+            state = new CompoundTag();
+            state.putLong("Day", day);
+            persistent.put(DAILY, state);
+        }
+        return state;
+    }
+
+    private static List<Offer> offers(CyberNpcEntity npc, boolean selling) {
+        List<Offer> result = manualOffers(npc, selling);
+        if (selling || result.size() >= MAX_OFFERS) return result;
+        List<Offer> manualSell = manualOffers(npc, true);
+        CompoundTag state = dailyState(npc);
+        int size = SAFE_GOODS.size();
+        int start = Math.floorMod((long) npc.getUUID().hashCode() + state.getLong("Day"), size);
+        for (int i = 0; i < DAILY_OFFERS && result.size() < MAX_OFFERS; i++) {
+            int slot = (start + i) % size;
+            DailyGood good = SAFE_GOODS.get(slot);
+            // Do not compete with manual offers or create direct buy/sell loops.
+            if (result.stream().anyMatch(o -> o.sample().is(good.item()))
+                    || manualSell.stream().anyMatch(o -> o.sample().is(good.item()))) continue;
+            if (state.getInt("Sold" + slot) >= DAILY_BUNDLES) continue;
+            result.add(new Offer(new ItemStack(good.item()), good.bundle(), good.price(), slot));
+        }
+        return result;
+    }
+
+    private static boolean sameCatalogue(List<Offer> left, List<Offer> right) {
+        if (left.size() != right.size()) return false;
+        for (int i = 0; i < left.size(); i++) {
+            Offer a = left.get(i), b = right.get(i);
+            if (a.count() != b.count() || a.price() != b.price()
+                    || a.dailySlot() != b.dailySlot()
+                    || !ItemStack.isSameItemSameTags(a.sample(), b.sample())) return false;
+        }
+        return true;
     }
 
     private static void saveOffers(CyberNpcEntity npc, boolean selling, List<Offer> offers) {
@@ -113,7 +173,7 @@ public final class NpcShopService {
                 || price <= 0 || price > MAX_PRICE) {
             return "Invalid bundle size or price.";
         }
-        List<Offer> current = offers(npc, selling);
+        List<Offer> current = manualOffers(npc, selling);
         if (current.size() >= MAX_OFFERS) return "That tab is full (24 offers max).";
         current.add(new Offer(held, count, price));
         saveOffers(npc, selling, current);
@@ -125,7 +185,7 @@ public final class NpcShopService {
 
     public static String remove(CyberNpcEntity npc, boolean selling, int index) {
         if (!isShopkeeper(npc)) return "Target must be a Shopkeeper NPC.";
-        List<Offer> current = offers(npc, selling);
+        List<Offer> current = manualOffers(npc, selling);
         if (index < 0 || index >= current.size()) return "Offer number not found.";
         Offer removed = current.remove(index);
         saveOffers(npc, selling, current);
@@ -144,6 +204,7 @@ public final class NpcShopService {
                 text.append("\n#").append(i).append(": ").append(offer.count())
                         .append(" x ").append(offer.sample().getHoverName().getString())
                         .append(" - ").append(CurrencyValue.formatCoins(offer.price()));
+                if (offer.dailySlot() >= 0) text.append(" (daily)");
             }
         }
         return text.toString();
@@ -151,17 +212,19 @@ public final class NpcShopService {
 
     public static void open(ServerPlayer player, CyberNpcEntity npc) {
         if (!canTrade(player, npc)) return;
-        SESSIONS.put(player.getUUID(),
-                new Session(npc.getUUID(), player.level().getGameTime() + SESSION_TICKS));
         npc.getLookControl().setLookAt(player, 25F, 25F);
         send(player, npc, "");
     }
 
     private static void send(ServerPlayer player, CyberNpcEntity npc, String feedback) {
-        List<ShopSnapshotPacket.Line> buy = offers(npc, false).stream()
+        List<Offer> buyOffers = offers(npc, false);
+        List<Offer> sellOffers = offers(npc, true);
+        SESSIONS.put(player.getUUID(), new Session(npc.getUUID(),
+                player.level().getGameTime() + SESSION_TICKS, buyOffers, sellOffers));
+        List<ShopSnapshotPacket.Line> buy = buyOffers.stream()
                 .map(o -> new ShopSnapshotPacket.Line(o.sample(), o.count(), o.price()))
                 .toList();
-        List<ShopSnapshotPacket.Line> sell = offers(npc, true).stream()
+        List<ShopSnapshotPacket.Line> sell = sellOffers.stream()
                 .map(o -> new ShopSnapshotPacket.Line(o.sample(), o.count(), o.price()))
                 .toList();
         String merchant = npc.getName().getString();
@@ -183,16 +246,18 @@ public final class NpcShopService {
             return;
         }
         List<Offer> catalogue = offers(npc, selling);
+        if (!sameCatalogue(catalogue, selling ? session.sell() : session.buy())) {
+            send(player, npc, "The stock has changed. Please select your offer again.");
+            return;
+        }
         String response;
         if (index < 0 || index >= catalogue.size()) {
             response = "That offer is no longer available.";
         } else {
             Offer offer = catalogue.get(index);
-            response = selling ? sell(player, offer) : buy(player, offer);
+            response = selling ? sell(player, offer) : buy(player, npc, offer);
         }
         // Rebuild fresh prices and wallet after every server-approved action.
-        SESSIONS.put(player.getUUID(),
-                new Session(npc.getUUID(), player.level().getGameTime() + SESSION_TICKS));
         send(player, npc, response);
     }
 
@@ -205,11 +270,16 @@ public final class NpcShopService {
         return total;
     }
 
-    private static String buy(ServerPlayer player, Offer offer) {
+    private static String buy(ServerPlayer player, CyberNpcEntity npc, Offer offer) {
         if (wallet(player) < offer.price()) return "Not enough coins for this purchase.";
         long change = chargeCoins(player, offer.price());
         if (change < 0) return "Payment could not be completed; no coins were taken.";
         if (change > 0) pay(player, change);
+        if (offer.dailySlot() >= 0) {
+            CompoundTag state = dailyState(npc);
+            String key = "Sold" + offer.dailySlot();
+            state.putInt(key, state.getInt(key) + 1);
+        }
         ItemStack goods = offer.delivery();
         if (!player.getInventory().add(goods) && !goods.isEmpty()) player.drop(goods, false);
         player.getInventory().setChanged();
