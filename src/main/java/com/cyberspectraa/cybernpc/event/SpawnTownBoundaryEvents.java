@@ -52,7 +52,7 @@ public final class SpawnTownBoundaryEvents {
                 for (int z = baseZ - RANGE; z <= baseZ + RANGE && columns < MAX_COLUMNS; z += STEP) {
                     if (Math.hypot(x - px, z - pz) > RANGE) continue;
                     double d = distance(zones, x, z);
-                    if (Math.abs(d) > 0.8) continue;
+                    if (Math.abs(d) > 1.1) continue;
                     double gx = distance(zones, x + 0.25, z) - distance(zones, x - 0.25, z);
                     double gz = distance(zones, x, z + 0.25) - distance(zones, x, z - 0.25);
                     double length = Math.hypot(gx, gz);
@@ -61,11 +61,10 @@ public final class SpawnTownBoundaryEvents {
                     double edgeZ = z - d * gz / length;
                     // Coordinate system matches the block-based spawn check.
                     if (Math.abs(distance(zones, edgeX, edgeZ)) > 0.25) continue;
-                    for (int y = -2; y <= 6; y += 2) {
-                        level.sendParticles(player, EDGE, false, edgeX + 0.5,
-                                player.getY() + y + 0.35, edgeZ + 0.5,
-                                1, 0.0, 0.0, 0.0, 0.0);
-                    }
+                    // One packet per column, with a vertical particle spread.
+                    level.sendParticles(player, EDGE, false, edgeX + 0.5,
+                            player.getY() + 2.0, edgeZ + 0.5,
+                            9, 0.025, 1.8, 0.025, 0.0);
                     columns++;
                 }
             }
