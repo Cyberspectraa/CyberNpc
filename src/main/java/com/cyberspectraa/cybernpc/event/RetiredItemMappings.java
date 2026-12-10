@@ -14,7 +14,7 @@ public final class RetiredItemMappings {
     @SubscribeEvent
     public static void onMissingMappings(MissingMappingsEvent event) {
         for (var mapping : event.getMappings(ForgeRegistries.Keys.ITEMS, CyberNpc.MOD_ID)) {
-            if ("choso_plush".equals(mapping.key.getPath())) {
+            if ("choso_plush".equals(mapping.getKey().getPath())) {
                 mapping.ignore();
             }
         }
