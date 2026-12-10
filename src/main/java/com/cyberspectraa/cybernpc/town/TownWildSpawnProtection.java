@@ -4,48 +4,57 @@ import com.cyberspectraa.cybernpc.intro.IntroSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import java.util.ArrayList;
+import java.util.List;
 
-/**
- * Horizontal safety boundaries for naturally generated Wild NPC expeditions.
- *
- * Towns are the area players live in, not wilderness encounters. A bell has a
- * broad buffer covering the 256-block house registration radius, and each
- * registered house protects its surroundings if the town is sprawling.
- * World spawn and the configured CyberNpc first-arrival point are protected
- * even in a new world before a player creates a bell town.
- *
- * Explicitly protected registered landmarks also exclude wild spawning,
- * including a configurable horizontal buffer and all elevations.
- * This only reads saved positions: no block scans, entity searches, chunk
- * tickets, forced chunk generation or changes to the current world.
- */
+/** Automatic spawn-town exclusion. Shared by both natural spawn paths and its visual edge. */
 public final class TownWildSpawnProtection {
     public static final int TOWN_BELL_RADIUS = 320;
     public static final int REGISTERED_HOME_RADIUS = 144;
     public static final int WORLD_SPAWN_RADIUS = 192;
     public static final int INTRO_ARRIVAL_RADIUS = 192;
+    public static final int TOWN_MARGIN = 64;
 
-    public static boolean blocksNaturalWildSpawn(ServerLevel level, BlockPos pos) {
-        return protectionReason(level, pos) != null;
+    /** A rounded rectangle; a circle is a rectangle with equal min/max coordinates. */
+    public record Zone(int minX, int maxX, int minZ, int maxZ, int radius) {
+        public double signedDistance(double x, double z) {
+            double cx = ((double)minX + maxX) * 0.5;
+            double cz = ((double)minZ + maxZ) * 0.5;
+            double dx = Math.abs(x - cx) - ((double)maxX - minX) * 0.5;
+            double dz = Math.abs(z - cz) - ((double)maxZ - minZ) * 0.5;
+            return Math.hypot(Math.max(0, dx), Math.max(0, dz))
+                    + Math.min(0, Math.max(dx, dz)) - radius;
+        }
+        public boolean contains(BlockPos pos) {
+            return signedDistance(pos.getX(), pos.getZ()) <= 0;
+        }
+        public static Zone circle(BlockPos pos, int radius) {
+            return new Zone(pos.getX(), pos.getX(), pos.getZ(), pos.getZ(), radius);
+        }
     }
 
-    /** Null means no town exclusion, not a guarantee that terrain is spawnable. */
-    public static String protectionReason(ServerLevel level, BlockPos pos) {
-        TownLandmarks.Place place = TownLandmarks.get(level).wildSpawnProtectedPlace(level, pos);
-        if (place != null) return "Registered area: " + place.name();
-        if (level.dimension() == Level.OVERWORLD
-                && withinHorizontalRange(pos, level.getSharedSpawnPos(), WORLD_SPAWN_RADIUS)) {
-            return "World spawn (192-block radius)";
-        }
-
+    public static List<Zone> spawnTownZones(ServerLevel level) {
+        List<Zone> zones = new ArrayList<>(3);
+        if (level.dimension() == Level.OVERWORLD)
+            zones.add(Zone.circle(level.getSharedSpawnPos(), WORLD_SPAWN_RADIUS));
         IntroSettings.Point arrival = IntroSettings.get(level.getServer()).arrival();
-        if (arrival != null && arrival.dimension().equals(level.dimension())
-                && withinHorizontalRange(pos, arrival.pos(), INTRO_ARRIVAL_RADIUS)) {
-            return "Intro arrival (192-block radius)";
+        if (arrival != null && arrival.dimension().equals(level.dimension())) {
+            Zone zone = Zone.circle(arrival.pos(), INTRO_ARRIVAL_RADIUS);
+            if (!zones.contains(zone)) zones.add(zone);
         }
+        // Optional existing landmark; no new command or marker block is necessary.
+        TownLandmarks.Place town = TownLandmarks.get(level).find("spawn_town");
+        if (town != null && town.dimension().equals(level.dimension().location().toString()))
+            zones.add(new Zone(town.min().getX(), town.max().getX(),
+                    town.min().getZ(), town.max().getZ(), TOWN_MARGIN));
+        return zones;
+    }
 
-        return TownHomeSavedData.get(level).blocksNaturalWildSpawn(level, pos)
-                ? "Legacy registered bell town or home" : null;
+    public static boolean blocksNaturalWildSpawn(ServerLevel level, BlockPos pos) {
+        for (Zone zone : spawnTownZones(level)) {
+            if (zone.contains(pos)) return true;
+        }
+        return TownHomeSavedData.get(level).blocksNaturalWildSpawn(level, pos);
     }
 
     public static boolean withinHorizontalRange(BlockPos a, BlockPos b, int radius) {
@@ -53,6 +62,5 @@ public final class TownWildSpawnProtection {
         long dz = (long) a.getZ() - b.getZ();
         return dx * dx + dz * dz <= (long) radius * radius;
     }
-
     private TownWildSpawnProtection() {}
 }
