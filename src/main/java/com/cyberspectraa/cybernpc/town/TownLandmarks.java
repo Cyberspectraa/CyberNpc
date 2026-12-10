@@ -17,6 +17,9 @@ public final class TownLandmarks extends SavedData {
     private static final String DATA_NAME = "cybernpc_town_landmarks";
     private static final int MAX_PLACES = 256;
     private final Map<String, Place> places = new LinkedHashMap<>();
+    // Stored on the same world record; no separate town registration system.
+    private final Map<String, Integer> wildSpawnBuffers = new LinkedHashMap<>();
+    public static final int DEFAULT_WILD_BUFFER = 64;
 
     public record Place(String id, String name, String dimension, BlockPos min, BlockPos max) {
         public BlockPos nearest(BlockPos origin) {
@@ -62,6 +65,10 @@ public final class TownLandmarks extends SavedData {
                     || !row.contains("Min", Tag.TAG_LONG) || !row.contains("Max", Tag.TAG_LONG)) continue;
             data.places.put(id, new Place(id, name, row.getString("Dimension"),
                     BlockPos.of(row.getLong("Min")), BlockPos.of(row.getLong("Max"))));
+            if (row.contains("WildSpawnBuffer", Tag.TAG_INT)) {
+                int buffer = row.getInt("WildSpawnBuffer");
+                if (buffer >= 0 && buffer <= 512) data.wildSpawnBuffers.put(id, buffer);
+            }
         }
         return data;
     }
@@ -75,6 +82,8 @@ public final class TownLandmarks extends SavedData {
             row.putString("Dimension", place.dimension());
             row.putLong("Min", place.min().asLong());
             row.putLong("Max", place.max().asLong());
+            Integer buffer = wildSpawnBuffers.get(place.id());
+            if (buffer != null) row.putInt("WildSpawnBuffer", buffer);
             rows.add(row);
         }
         tag.put("Places", rows);
@@ -107,11 +116,43 @@ public final class TownLandmarks extends SavedData {
 
     public boolean remove(String id) {
         if (places.remove(id) == null) return false;
+        wildSpawnBuffers.remove(id);
         setDirty();
         return true;
     }
 
     public List<Place> all() { return List.copyOf(places.values()); }
+
+    public boolean setWildSpawnBuffer(String id, int buffer) {
+        if (!places.containsKey(id) || buffer < 0 || buffer > 512) return false;
+        wildSpawnBuffers.put(id, buffer);
+        setDirty();
+        return true;
+    }
+
+    public boolean clearWildSpawnBuffer(String id) {
+        if (wildSpawnBuffers.remove(id) == null) return false;
+        setDirty();
+        return true;
+    }
+
+    public Integer wildSpawnBuffer(String id) { return wildSpawnBuffers.get(id); }
+
+    /** Horizontal distance to a rectangular footprint, including rounded corners. */
+    public Place wildSpawnProtectedPlace(ServerLevel level, BlockPos pos) {
+        String dimension = level.dimension().location().toString();
+        for (var entry : wildSpawnBuffers.entrySet()) {
+            Place p = places.get(entry.getKey());
+            if (p == null || !p.dimension().equals(dimension)) continue;
+            long dx = Math.max(0L, Math.max((long)p.min().getX() - pos.getX(),
+                    (long)pos.getX() - p.max().getX()));
+            long dz = Math.max(0L, Math.max((long)p.min().getZ() - pos.getZ(),
+                    (long)pos.getZ() - p.max().getZ()));
+            long r = entry.getValue();
+            if (dx * dx + dz * dz <= r * r) return p;
+        }
+        return null;
+    }
 
     public List<Place> nearby(ServerLevel level, BlockPos origin) {
         String dimension = level.dimension().location().toString();

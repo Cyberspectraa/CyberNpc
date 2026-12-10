@@ -33,8 +33,8 @@ import java.util.List;
  * their friendly mob category, bypassing gamerules, or changing other mobs.
  *
  * It uses NATURAL finalizeSpawn with shared SpawnGroupData, so existing pack
- * formation, CyberRaces biome selection, classes and one-off campfire placement
- * all follow exactly the same path as ordinary biome-modifier spawns.
+ * formation, CyberRaces biome selection and classes all follow exactly the
+ * same path as ordinary biome-modifier spawns. No campfires are created.
  */
 @Mod.EventBusSubscriber(modid = CyberNpc.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WildNpcSpawnRecoveryEvents {
@@ -210,7 +210,7 @@ public final class WildNpcSpawnRecoveryEvents {
             if (!level.noCollision(npc)) break;
 
             // Finalize only once a valid site is found, preserving the shared
-            // pack ID, race habitat seed, gear/class rolls and camp leader.
+            // pack ID, race habitat seed, gear/class rolls and pack leader.
             group = npc.finalizeSpawn(level, level.getCurrentDifficultyAt(spot),
                     MobSpawnType.NATURAL, group, null);
             if (!level.addFreshEntity(npc)) break;
