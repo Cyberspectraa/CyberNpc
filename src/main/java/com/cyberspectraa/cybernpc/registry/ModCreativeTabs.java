@@ -1,13 +1,11 @@
 package com.cyberspectraa.cybernpc.registry;
 
 import com.cyberspectraa.cybernpc.CyberNpc;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -23,7 +21,7 @@ public final class ModCreativeTabs {
                     .title(Component.literal("CyberLife"))
                     .icon(() -> ModItems.TOWN_REGISTER.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
-                        divider(output, Items.BROWN_STAINED_GLASS_PANE, "CyberNpc - NPCs & world", ChatFormatting.GOLD);
+
                         // Authored NPCs, service NPCs and wild encounters.
                         output.accept(ModItems.MAIN_NPC_SPAWN_EGG.get());
                         output.accept(ModItems.QUEST_NPC_SPAWN_EGG.get());
@@ -64,37 +62,18 @@ public final class ModCreativeTabs {
                         }
                         // Retired ordinary housing, work and guard-post items remain
                         // registered for existing saves but are intentionally hidden.
-                        section(output, "cyberraces", Items.LIME_STAINED_GLASS_PANE,
-                                "CyberRaces - Appearance", ChatFormatting.GREEN, "appearance_mirror");
-                        section(output, "cyberclasses", Items.PURPLE_STAINED_GLASS_PANE,
-                                "CyberClasses - Class books", ChatFormatting.LIGHT_PURPLE,
-                                "common_class_book", "uncommon_class_book", "rare_class_book", "legendary_class_book");
-                        section(output, "cyberquest", Items.LIGHT_BLUE_STAINED_GLASS_PANE,
-                                "CyberQuest - Guild & quests", ChatFormatting.AQUA,
-                                "guild_board", "guild_card", "guild_contract");
+                        section(output, "cyberraces", "appearance_mirror");
+                        section(output, "cyberclasses", "common_class_book", "uncommon_class_book", "rare_class_book", "legendary_class_book");
+                        section(output, "cyberquest", "guild_board", "guild_card", "guild_contract");
                     }).build());
 
-    private static void divider(CreativeModeTab.Output output, Item icon,
-                                String title, ChatFormatting color) {
-        // Vanilla creative inventories are item grids, not text lists. Named
-        // glass panes mark section starts, without introducing new item IDs.
-        ItemStack label = new ItemStack(icon);
-        label.setHoverName(Component.literal(title).withStyle(color));
-        output.accept(label, CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
-    }
-
-    private static void section(CreativeModeTab.Output output, String namespace,
-                                Item icon, String title, ChatFormatting color, String... paths) {
-        boolean started = false;
+    private static void section(CreativeModeTab.Output output, String namespace, String... paths) {
         for (String path : paths) {
             ResourceLocation id = new ResourceLocation(namespace, path);
             if (!ForgeRegistries.ITEMS.containsKey(id)) continue;
             Item item = ForgeRegistries.ITEMS.getValue(id);
             if (item == null || item == Items.AIR) continue;
-            if (!started) {
-                divider(output, icon, title, color);
-                started = true;
-            }
+
             output.accept(item);
         }
     }
