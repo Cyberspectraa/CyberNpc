@@ -116,16 +116,16 @@ public final class CyberIntroService {
         return created(player);
     }
 
-    /** CyberClasses reflection hook: configured intro moves class choice to the Guild. */
+    /** Guild registration is the normal class route, regardless of intro setup. */
     public static boolean guildRegistrationEnabled(ServerPlayer player) {
-        return player != null && configured(player);
+        return player != null;
     }
 
-    /** Don't allow class registration before the actual first arrival finishes. */
+    /** An unfinished configured arrival still blocks class registration. */
     public static boolean guildRegistrationAvailable(ServerPlayer player) {
-        return guildRegistrationEnabled(player)
-                && state(player).getBoolean(DONE)
-                && !state(player).getBoolean(PENDING);
+        if (player == null || !created(player) || state(player).getBoolean(PENDING)) return false;
+        // A world without a cinematic may still use its Guild Receptionist.
+        return !configured(player) || state(player).getBoolean(DONE);
     }
 
     private static void mark(ServerPlayer player, boolean pending, boolean done) {

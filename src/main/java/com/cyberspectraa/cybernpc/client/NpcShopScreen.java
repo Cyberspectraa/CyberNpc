@@ -171,10 +171,13 @@ public final class NpcShopScreen extends Screen {
             }
         }
         if (stock.isEmpty()) {
-            graphics.drawCenteredString(font,
-                    selling ? "This shop isn't buying anything yet."
-                            : "This shop has no goods listed yet.",
-                    width / 2, panelY + 58, INK);
+            // drawCenteredString always enables the vanilla drop shadow.
+            // Centre the plain text ourselves so parchment labels stay crisp.
+            String empty = selling ? "This shop isn't buying anything yet."
+                    : "This shop has no goods listed yet.";
+            empty = font.plainSubstrByWidth(empty, Math.max(1, panelW - 24));
+            graphics.drawString(font, empty, panelX + (panelW - font.width(empty)) / 2,
+                    panelY + 58, INK, false);
         }
         String message = waiting ? "Trading..."
                 : (snapshot.message().isBlank()
