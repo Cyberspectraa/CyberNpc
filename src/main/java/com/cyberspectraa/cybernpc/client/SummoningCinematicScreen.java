@@ -275,9 +275,8 @@ public final class SummoningCinematicScreen extends Screen {
 
         // Restore the real player camera as soon as the closing dip clears,
         // even if the server's stop packet is late or the Pope is still
-        // approaching. Setting the screen directly does NOT invoke onClose
-        // (which would incorrectly send the "skip the Pope" packet).
-        // The server remains authoritative for the greeting and intro state.
+        // approaching. The server remains authoritative for the greeting
+        // and intro state; Escape is deliberately disabled.
         if (ticks >= DURATION_TICKS + 4) {
             closingFromServer = true;
             Minecraft.getInstance().setScreen(null);
@@ -295,9 +294,6 @@ public final class SummoningCinematicScreen extends Screen {
             renderSummoningOverlay(graphics, t - TITLE_TICKS);
         }
 
-        String hint = "ESC - Skip intro";
-        graphics.drawString(font, hint, width - font.width(hint) - 12, 12,
-                RiftUiStyle.DETAIL, false);
         super.render(graphics, mouseX, mouseY, delta);
     }
 
@@ -373,11 +369,12 @@ public final class SummoningCinematicScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (!closingFromServer) {
-            closingFromServer = true;
-            CyberNpcNetwork.CHANNEL.sendToServer(new IntroControlPacket(true));
-        }
-        Minecraft.getInstance().setScreen(null);
+        // The server ends the cinematic normally; Escape cannot skip it.
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
     }
 
     @Override

@@ -14,9 +14,10 @@ public record IntroControlPacket(boolean skip) {
         NetworkEvent.Context ctx = supplier.get();
         ctx.enqueueWork(() -> {
             ServerPlayer player = ctx.getSender();
-            if (player != null) {
-                if (p.skip()) CyberIntroService.skip(player);
-                else CyberIntroService.advanceFromScene(player);
+            // Preserve the packet format for compatibility, but retired skip
+            // requests must never bypass the cinematic or the Pope welcome.
+            if (player != null && !p.skip()) {
+                CyberIntroService.advanceFromScene(player);
             }
         });
         ctx.setPacketHandled(true);

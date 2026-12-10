@@ -1,3 +1,6 @@
 {
-  "parent": "cybernpc:block/island_rift_lower"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cybernpc:item/island_rift"
+  }
 }

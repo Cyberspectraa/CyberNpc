@@ -90,7 +90,7 @@ public final class CyberNpcSkinCache {
             return named.texture();
         }
 
-        if ("Courier".equalsIgnoreCase(entity.getRole())) {
+        if (NpcServiceRole.fromRole(entity.getRole()) == NpcServiceRole.COURIER) {
             return COURIER_POSTMAN;
         }
 
