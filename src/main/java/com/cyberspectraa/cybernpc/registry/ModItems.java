@@ -10,7 +10,6 @@ import com.cyberspectraa.cybernpc.item.BuildingMarkerItem;
 import com.cyberspectraa.cybernpc.item.BuildingPlannerItem;
 import com.cyberspectraa.cybernpc.item.HomeAssignmentToolItem;
 import com.cyberspectraa.cybernpc.item.CyberNpcSpawnEggItem;
-import com.cyberspectraa.cybernpc.item.ChosoPlushItem;
 import com.cyberspectraa.cybernpc.item.LetterPaperItem;
 import com.cyberspectraa.cybernpc.item.GuardPostMarkerItem;
 import com.cyberspectraa.cybernpc.item.NpcMarkerItem;
@@ -267,14 +266,6 @@ public final class ModItems {
     public static final RegistryObject<Item> YARN =
             ITEMS.register("yarn", () ->
                     new Item(new Item.Properties().stacksTo(64)));
-
-    public static final RegistryObject<Item> CHOSO_PLUSH =
-            ITEMS.register("choso_plush", () ->
-                    new ChosoPlushItem(
-                            new Item.Properties()
-                                    .stacksTo(1)
-                                    .rarity(Rarity.UNCOMMON)
-                    ));
 
     public static final RegistryObject<Item> COPPER_COIN =
             ITEMS.register("copper_coin", () ->

@@ -40,7 +40,6 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TOWN_NPC_5_SPAWN_EGG.get());
                         output.accept(ModItems.TOWN_NPC_6_SPAWN_EGG.get());
                         output.accept(ModItems.ZOMBIE_NPC_SPAWN_EGG.get());
-                        output.accept(ModItems.CHOSO_PLUSH.get());
                         output.accept(ModItems.YARN.get());
                         output.accept(ModItems.COPPER_COIN.get());
                         output.accept(ModItems.SILVER_COIN.get());

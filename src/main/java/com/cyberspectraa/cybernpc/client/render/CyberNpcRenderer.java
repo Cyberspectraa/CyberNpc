@@ -2,6 +2,7 @@ package com.cyberspectraa.cybernpc.client.render;
 
 import com.cyberspectraa.cybernpc.client.model.CyberNpcPlayerModel;
 import com.cyberspectraa.cybernpc.client.render.layer.CyberNpcHeldItemLayer;
+import com.cyberspectraa.cybernpc.client.render.layer.CyberNpcArmorLayer;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
 import com.cyberspectraa.cybernpc.entity.NpcReactionIcon;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -39,7 +39,7 @@ public final class CyberNpcRenderer extends MobRenderer<CyberNpcEntity, CyberNpc
         );
         this.renderDispatcher = context.getEntityRenderDispatcher();
         this.font = context.getFont();
-        addLayer(new HumanoidArmorLayer<>(
+        addLayer(new CyberNpcArmorLayer(
                 this,
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),
