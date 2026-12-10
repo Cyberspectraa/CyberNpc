@@ -1,775 +1,413 @@
 {
   "story_id": "mason",
   "name": "Kai",
-  "first_greeting": "Oh. You're new.",
-  "repeat_greeting": "Yeah?",
-  "trusted_greeting": "Oh, hey.",
-  "cooldown_greeting": "Cba talking right now.",
-  "redirect": "What else?",
-  "subject_change": "Something else.",
+  "first_greeting": "New face. Good. I was starting to think I'd met everyone on this island.",
+  "repeat_greeting": "Oh, it's you. What's the news?",
+  "trusted_greeting": "There you are. I was saving the quiet part of my day for you.",
+  "cooldown_greeting": "Not now. Give me a little room, please.",
+  "redirect": "Anyway. What else is on your mind?",
+  "subject_change": "Let's change the subject.",
   "nodes": {
     "root": {
-      "speech": "Yeah? What did you want?",
+      "speech": "I've got a minute. Possibly two, if you're interesting.",
       "choices": [
         {
-          "text": "About your personal request...",
+          "text": "How's your little project going?",
           "to": "secret_after",
           "when": "secret_completed"
         },
         {
-          "text": "About the help you asked for...",
+          "text": "About your lantern...",
           "to": "secret_progress",
           "when": "secret_active"
         },
         {
-          "text": "You seem a little worried. Is something missing?",
+          "text": "You've been looking distracted. Everything alright?",
           "to": "secret_offer",
           "when": "secret_available"
         },
         {
-          "text": "Who's that Choso character you keep mentioning?",
-          "to": "choso"
+          "text": "What do you do when you have time to yourself?",
+          "to": "making"
         },
         {
-          "text": "What anime did you like back home?",
-          "to": "anime"
+          "text": "What do you actually enjoy?",
+          "to": "likes"
         },
         {
-          "text": "What music do you miss?",
-          "to": "music"
+          "text": "What gets on your nerves?",
+          "to": "dislikes"
         },
         {
-          "text": "What games did you play back home?",
-          "to": "games"
+          "text": "How are you settling into the island?",
+          "to": "island"
         },
         {
-          "text": "How are you finding this place?",
-          "to": "town"
+          "text": "Do you miss your old home?",
+          "to": "home"
         },
         {
-          "text": "You told me about Choso before.",
-          "to": "choso_why",
-          "when": "flag:knows_choso"
+          "text": "Have you fixed anything interesting lately?",
+          "to": "repair_story",
+          "when": "flag:kai_making"
         }
       ]
     },
-    "choso": {
-      "speech": "Choso? From Jujutsu Kaisen. He's my favourite. Obviously.",
+    "making": {
+      "speech": "I mend things. Loose handles, cracked boxes, whatever nobody else wants. Not everything needs replacing.",
       "choices": [
         {
-          "text": "I've not seen Jujutsu Kaisen. Who is he?",
-          "to": "choso_explain"
-        },
-        {
-          "text": "You talk about him like you're married.",
-          "to": "choso_husband"
-        },
-        {
-          "text": "I know Gojo. What do you think of him?",
-          "to": "jjk_others"
-        },
-        {
-          "text": "Choso's a terrible character.",
-          "to": "choso_insult",
-          "effect": "kai_choso"
-        }
-      ]
-    },
-    "choso_explain": {
-      "speech": "He's from Jujutsu Kaisen, an anime I watched back home. I could explain, but I'd spoil half of it.",
-      "choices": [
-        {
-          "text": "Keep it spoiler-free, then.",
-          "to": "spoiler_free",
+          "text": "There's something satisfying about fixing things.",
+          "to": "repair_story",
           "effect": "trust"
         },
         {
-          "text": "What makes you like him so much?",
-          "to": "choso_why",
-          "effect": "trust"
+          "text": "What do you do with the things you fix?",
+          "to": "useful"
         },
         {
-          "text": "I've already heard enough.",
-          "to": "choso_end"
+          "text": "Sounds like a waste of time.",
+          "to": "waste",
+          "effect": "kai_dismissive"
         }
       ],
-      "remember": "knows_choso"
+      "remember": "kai_making"
     },
-    "spoiler_free": {
-      "speech": "He's complicated and he cares about his family. That's enough to start with.",
+    "repair_story": {
+      "speech": "I once spent an afternoon fixing a stool. Then I sat on it and the other leg snapped. Very humbling.",
       "choices": [
         {
-          "text": "Shame we can't watch it here.",
-          "to": "lost_media",
+          "text": "At least it waited until you sat down.",
+          "to": "stool_joke",
           "effect": "warm"
         },
         {
-          "text": "Is Gojo your favourite too?",
-          "to": "jjk_others"
+          "text": "Did you fix the other leg too?",
+          "to": "useful"
         },
         {
-          "text": "You can tell me a little more.",
-          "to": "choso_why"
+          "text": "Let's talk about something else.",
+          "to": "root"
         }
       ]
     },
-    "choso_why": {
-      "speech": "His story's good. And I just like him, alright? I don't need a full argument for it.",
+    "stool_joke": {
+      "speech": "Exactly. Even the furniture here has a sense of timing.",
       "choices": [
         {
-          "text": "You don't have to justify it.",
-          "to": "choso_good",
+          "text": "Tell me more about what you like.",
+          "to": "likes"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "useful": {
+      "speech": "Usually I give them back. Sometimes I keep the odd little bit of wood or a button. I like making tiny animals out of scraps.",
+      "choices": [
+        {
+          "text": "What kind of animals?",
+          "to": "carving"
+        },
+        {
+          "text": "That's a good way to use leftovers.",
+          "to": "making",
           "effect": "trust"
         },
         {
-          "text": "Okay. What about Megumi?",
-          "to": "jjk_others"
-        },
-        {
-          "text": "That's a bit dramatic.",
-          "to": "choso_end"
+          "text": "Let's talk about something else.",
+          "to": "root"
         }
       ]
     },
-    "choso_husband": {
-      "speech": "He is my husband. Next question.",
+    "carving": {
+      "speech": "Foxes, mostly. Terrible-looking foxes. The last one looked like a potato with ears.",
       "choices": [
         {
-          "text": "Fair enough. I won't argue.",
-          "to": "choso_good",
+          "text": "I'd keep a potato fox.",
+          "to": "carving_joke",
           "effect": "warm"
         },
         {
-          "text": "What about Gojo and Megumi?",
-          "to": "jjk_others"
+          "text": "You should make things for yourself too.",
+          "to": "home",
+          "effect": "trust"
         },
         {
-          "text": "He's not real, though.",
-          "to": "choso_reality"
+          "text": "Let's talk about something else.",
+          "to": "root"
         }
       ]
     },
-    "choso_insult": {
-      "speech": "Right.",
+    "carving_joke": {
+      "speech": "Finally, someone with excellent taste in rubbish foxes.",
       "choices": [
         {
-          "text": "I wasn't trying to upset you.",
+          "text": "What else do you enjoy?",
+          "to": "likes"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "likes": {
+      "speech": "Rain on a roof, warm bread, little handmade things. And people who can sit quietly without trying to fill every second.",
+      "choices": [
+        {
+          "text": "Rain is best when you're somewhere dry.",
+          "to": "rain",
+          "effect": "warm"
+        },
+        {
+          "text": "Fresh bread is hard to beat.",
+          "to": "bread"
+        },
+        {
+          "text": "I like quiet company too.",
+          "to": "quiet",
+          "effect": "trust"
+        },
+        {
+          "text": "What do you make by hand?",
+          "to": "making"
+        }
+      ]
+    },
+    "rain": {
+      "speech": "Absolutely. Being rained on is a different hobby entirely.",
+      "choices": [
+        {
+          "text": "I'd rather watch a storm from inside.",
+          "to": "quiet"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "bread": {
+      "speech": "Preferably with the crust still warm. It's one of the few things that smells right in either world.",
+      "choices": [
+        {
+          "text": "Some things don't change, do they?",
+          "to": "home",
+          "effect": "warm"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "quiet": {
+      "speech": "Good. Sometimes you don't need a conversation. Just someone who hasn't got somewhere better to be.",
+      "choices": [
+        {
+          "text": "I'll keep you company sometime.",
+          "to": "quiet_end",
+          "effect": "trust"
+        },
+        {
+          "text": "I'd rather be doing something.",
+          "to": "making"
+        }
+      ]
+    },
+    "quiet_end": {
+      "speech": "I'd like that. No need to make an occasion of it.",
+      "choices": [
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "dislikes": {
+      "speech": "People who break promises and then act surprised that you remember. Waste, pointless shouting, and anyone who picks on someone smaller.",
+      "choices": [
+        {
+          "text": "A promise should mean something.",
+          "to": "promises",
+          "effect": "trust"
+        },
+        {
+          "text": "What bothers you about waste?",
+          "to": "waste"
+        },
+        {
+          "text": "If someone can't stand up for themselves, that's their problem.",
+          "to": "cruel",
+          "effect": "kai_cruel"
+        },
+        {
+          "text": "I'm not always good at keeping promises.",
+          "to": "honest"
+        }
+      ]
+    },
+    "promises": {
+      "speech": "I'd rather someone say no than say yes and vanish. You can work with no.",
+      "choices": [
+        {
+          "text": "I'll be honest if I can't help.",
+          "to": "honest",
+          "effect": "trust"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "honest": {
+      "speech": "Then say so before someone depends on you. I don't mind mistakes. I mind pretending they didn't happen.",
+      "choices": [
+        {
+          "text": "That's fair.",
+          "to": "root",
+          "effect": "warm"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
+        }
+      ]
+    },
+    "waste": {
+      "speech": "Someone put time into making that. At least give it a second chance before throwing it away.",
+      "choices": [
+        {
+          "text": "I shouldn't dismiss what matters to you.",
           "to": "apology",
           "effect": "repair"
         },
         {
-          "text": "I'm just saying what I think.",
-          "to": "cold_end"
+          "text": "Not everything can be saved.",
+          "to": "island"
+        },
+        {
+          "text": "Let's talk about something else.",
+          "to": "root"
         }
       ]
     },
-    "choso_end": {
-      "speech": "Okay. You asked.",
+    "cruel": {
+      "speech": "Right. I think that tells me enough about you for today.",
       "choices": [
         {
-          "text": "What else did you watch back home?",
-          "to": "anime"
-        },
-        {
-          "text": "Got any music recommendations?",
-          "to": "music"
-        }
-      ]
-    },
-    "choso_good": {
-      "speech": "Good. You get it.",
-      "choices": [
-        {
-          "text": "Tell me about the other JJK characters.",
-          "to": "jjk_others"
-        },
-        {
-          "text": "Any other series you'd recommend?",
-          "to": "anime"
-        }
-      ]
-    },
-    "jjk_others": {
-      "speech": "Gojo's good. Megumi too. They're not Choso, though.",
-      "choices": [
-        {
-          "text": "What do you like about Megumi?",
-          "to": "megumi",
-          "effect": "trust"
-        },
-        {
-          "text": "Wish I could see the show again.",
-          "to": "lost_media"
-        },
-        {
-          "text": "Have you seen anything besides JJK?",
-          "to": "anime"
-        }
-      ]
-    },
-    "megumi": {
-      "speech": "He's interesting. There's more going on with him than he lets on.",
-      "choices": [
-        {
-          "text": "That sounds like a good character.",
-          "to": "choso_good",
-          "effect": "warm"
-        },
-        {
-          "text": "No spoilers. I never finished it back home.",
-          "to": "spoiler_free"
-        }
-      ]
-    },
-    "anime": {
-      "speech": "I used to watch SK8 the Infinity, Banana Fish, Blue Lock, Sasaki and Miyano. Depends what you're into.",
-      "choices": [
-        {
-          "text": "What's good about SK8?",
-          "to": "sk8"
-        },
-        {
-          "text": "Tell me about Banana Fish.",
-          "to": "banana"
-        },
-        {
-          "text": "What's Sasaki and Miyano like?",
-          "to": "sasaki"
-        },
-        {
-          "text": "Who's your favourite in Blue Lock?",
-          "to": "blue_lock"
-        }
-      ]
-    },
-    "sk8": {
-      "speech": "Reki and Langa. I like both of them. The skating's good too.",
-      "choices": [
-        {
-          "text": "What do you like about them?",
-          "to": "sk8_more",
-          "effect": "trust"
-        },
-        {
-          "text": "That actually sounds fun.",
-          "to": "anime_good",
-          "effect": "warm"
-        },
-        {
-          "text": "Skating anime sounds stupid.",
-          "to": "anime_insult",
-          "effect": "kai_other"
-        }
-      ]
-    },
-    "sk8_more": {
-      "speech": "They're different, but they work well together. That's kind of the point.",
-      "choices": [
-        {
-          "text": "Wish I could watch it now.",
-          "to": "lost_media"
-        },
-        {
-          "text": "What about Banana Fish?",
-          "to": "banana"
-        }
-      ]
-    },
-    "banana": {
-      "speech": "Ash is my favourite. Wasn't exactly a cheerful show.",
-      "choices": [
-        {
-          "text": "I'd rather know if it's a heavy story.",
-          "to": "banana_more",
-          "effect": "trust"
-        },
-        {
-          "text": "I don't mind something serious.",
-          "to": "anime_good"
-        },
-        {
-          "text": "What about something lighter?",
-          "to": "sasaki"
-        }
-      ]
-    },
-    "banana_more": {
-      "speech": "Yeah, it's heavy. I'm not spoiling it, though.",
-      "choices": [
-        {
-          "text": "Thanks for the warning.",
-          "to": "anime_good",
-          "effect": "warm"
-        },
-        {
-          "text": "Sasaki and Miyano sounds different.",
-          "to": "sasaki"
-        }
-      ]
-    },
-    "sasaki": {
-      "speech": "I like Sasaki. It was a nice change from shows where everything's a fight.",
-      "choices": [
-        {
-          "text": "Sometimes a quieter story is better.",
-          "to": "anime_good",
-          "effect": "warm"
-        },
-        {
-          "text": "Anything with more action?",
-          "to": "sk8"
-        }
-      ]
-    },
-    "blue_lock": {
-      "speech": "I liked Blue Lock. Never really picked a favourite character, though.",
-      "choices": [
-        {
-          "text": "Fair. I won't make you choose.",
-          "to": "anime_good",
-          "effect": "trust"
-        },
-        {
-          "text": "What's it about?",
-          "to": "blue_more"
-        }
-      ]
-    },
-    "blue_more": {
-      "speech": "Football, competition, and everyone taking it way too seriously. It's entertaining.",
-      "choices": [
-        {
-          "text": "Sounds like I'd have liked that.",
-          "to": "anime_good"
-        },
-        {
-          "text": "I'd rather hear about games.",
-          "to": "games"
-        }
-      ]
-    },
-    "anime_good": {
-      "speech": "Yeah. I miss having stuff like that to watch.",
-      "choices": [
-        {
-          "text": "What music do you remember?",
-          "to": "music"
-        },
-        {
-          "text": "What games did you play?",
-          "to": "games"
-        }
-      ]
-    },
-    "anime_insult": {
-      "speech": "I didn't ask you to like it.",
-      "choices": [
-        {
-          "text": "Fair. That was rude.",
+          "text": "That was unkind. I'm sorry.",
           "to": "apology",
           "effect": "repair"
         },
         {
-          "text": "Fine. Whatever.",
-          "to": "cold_end"
-        }
-      ]
-    },
-    "music": {
-      "speech": "I used to listen to EPIC: The Musical and Mamma Mia!. Loads of other stuff too. Still get those songs stuck in my head.",
-      "choices": [
-        {
-          "text": "What's the appeal of EPIC?",
-          "to": "epic"
-        },
-        {
-          "text": "You like Mamma Mia! too?",
-          "to": "mamma"
-        },
-        {
-          "text": "Did you listen to music when you were annoyed?",
-          "to": "music_mood",
-          "effect": "trust"
-        }
-      ]
-    },
-    "epic": {
-      "speech": "Greek mythology, but done as a musical. I like the story and the songs.",
-      "choices": [
-        {
-          "text": "Are you interested in mythology in general?",
-          "to": "myth"
-        },
-        {
-          "text": "Wish I could hear it here.",
-          "to": "music_memory",
-          "effect": "warm"
-        }
-      ]
-    },
-    "mamma": {
-      "speech": "Yeah. It's fun. Not everything needs a complicated explanation.",
-      "choices": [
-        {
-          "text": "Fair point.",
-          "to": "music_good"
-        },
-        {
-          "text": "What's your favourite kind of story?",
-          "to": "anime"
-        }
-      ]
-    },
-    "music_mood": {
-      "speech": "Yeah. If I can't listen to anything, I just get songs stuck in my head. Better than dealing with people sometimes.",
-      "choices": [
-        {
-          "text": "I'll leave you to it when you need space.",
-          "to": "music_good",
-          "effect": "trust"
-        },
-        {
-          "text": "Doesn't everyone do that?",
-          "to": "music_good"
-        }
-      ]
-    },
-    "music_good": {
-      "speech": "Anyway. You wanted to know.",
-      "choices": [
-        {
-          "text": "What games do you play?",
-          "to": "games"
-        },
-        {
-          "text": "What else interests you?",
-          "to": "foxes"
-        }
-      ]
-    },
-    "games": {
-      "speech": "HADES, Fortnite, Roblox. Played loads of stuff back home.",
-      "choices": [
-        {
-          "text": "HADES? Is that the Greek mythology one?",
-          "to": "hades"
-        },
-        {
-          "text": "Do you miss gaming with people?",
-          "to": "game_friends",
-          "effect": "trust"
-        },
-        {
-          "text": "What was Fortnite like for you?",
-          "to": "fortnite"
-        }
-      ]
-    },
-    "hades": {
-      "speech": "Yeah. Loved that game. And I already liked Greek mythology before I played it.",
-      "choices": [
-        {
-          "text": "Which myths are your favourites?",
-          "to": "myth"
-        },
-        {
-          "text": "Could you explain one sometime?",
-          "to": "myth",
-          "effect": "trust"
-        }
-      ]
-    },
-    "fortnite": {
-      "speech": "It was fun with the right people. That's most of it.",
-      "choices": [
-        {
-          "text": "You'd rather play with friends?",
-          "to": "game_friends",
-          "effect": "trust"
-        },
-        {
-          "text": "Fair enough.",
-          "to": "game_good"
-        }
-      ]
-    },
-    "game_friends": {
-      "speech": "Talking to people in games was easier sometimes. Didn't have to make it weird.",
-      "choices": [
-        {
-          "text": "I get that. No pressure.",
-          "to": "game_good",
-          "effect": "trust"
-        },
-        {
-          "text": "Want to talk about something else?",
-          "to": "game_good"
-        }
-      ]
-    },
-    "myth": {
-      "speech": "Back home people kept talking about the same three Greek gods. There was way more to those stories.",
-      "choices": [
-        {
-          "text": "What about the underworld stories?",
-          "to": "myth_underworld",
-          "effect": "trust"
-        },
-        {
-          "text": "Could you recommend somewhere to start?",
-          "to": "myth_begin"
-        }
-      ]
-    },
-    "myth_underworld": {
-      "speech": "The old stories about Hades get misrepresented a lot. The game wasn't the mythology.",
-      "choices": [
-        {
-          "text": "Makes me wish I'd read more of those stories.",
-          "to": "game_good",
-          "effect": "warm"
-        },
-        {
-          "text": "So the game isn't entirely accurate?",
-          "to": "myth_begin"
-        }
-      ]
-    },
-    "myth_begin": {
-      "speech": "Pick one story and go from there. Otherwise you'll never remember who's related to who.",
-      "choices": [
-        {
-          "text": "Noted.",
-          "to": "game_good"
-        },
-        {
-          "text": "And you still like HADES?",
-          "to": "hades"
-        }
-      ]
-    },
-    "game_good": {
-      "speech": "Yeah.",
-      "choices": [
-        {
-          "text": "Any other interests?",
-          "to": "foxes"
-        },
-        {
-          "text": "How's town been?",
-          "to": "town"
-        }
-      ]
-    },
-    "foxes": {
-      "speech": "Foxes are good. And Lucifer from Hazbin Hotel was another favourite character of mine.",
-      "choices": [
-        {
-          "text": "Why foxes?",
-          "to": "fox_more"
-        },
-        {
-          "text": "Lucifer? What do you like about him?",
-          "to": "lucifer",
-          "effect": "trust"
-        },
-        {
-          "text": "You have quite a few interests.",
-          "to": "interest_reply"
-        }
-      ]
-    },
-    "fox_more": {
-      "speech": "Look at them. That should explain it.",
-      "choices": [
-        {
-          "text": "Fair enough.",
-          "to": "interest_reply",
-          "effect": "warm"
-        },
-        {
-          "text": "What about Lucifer?",
-          "to": "lucifer"
-        }
-      ]
-    },
-    "lucifer": {
-      "speech": "He's a good character. Don't start ranking him against Choso.",
-      "choices": [
-        {
-          "text": "Wouldn't dream of it.",
-          "to": "interest_reply"
-        },
-        {
-          "text": "I haven't watched Hazbin Hotel.",
-          "to": "interest_reply"
-        }
-      ]
-    },
-    "interest_reply": {
-      "speech": "Yeah, well. I like what I like.",
-      "choices": [
-        {
-          "text": "What's it been like arriving here?",
-          "to": "town"
-        },
-        {
-          "text": "What other anime do you remember?",
-          "to": "anime"
-        }
-      ]
-    },
-    "town": {
-      "speech": "Still getting used to it. At least I know I'm not the only one who ended up here.",
-      "choices": [
-        {
-          "text": "You came from another world too?",
-          "to": "arrival"
-        },
-        {
-          "text": "Do you like living here?",
-          "to": "town_life"
-        },
-        {
-          "text": "Do you miss anything from before?",
-          "to": "miss_home",
-          "effect": "trust"
-        }
-      ],
-      "remember": "talked_arrival"
-    },
-    "arrival": {
-      "speech": "Yeah. Doesn't mean I knew you back there. I've never met you before.",
-      "choices": [
-        {
-          "text": "I wasn't assuming you did.",
-          "to": "town_life",
-          "effect": "trust"
-        },
-        {
-          "text": "Fair enough. Must be strange.",
-          "to": "miss_home"
-        }
-      ]
-    },
-    "town_life": {
-      "speech": "It's alright. Some days I just want people to leave me alone.",
-      "choices": [
-        {
-          "text": "I'll remember that.",
-          "to": "town_end",
-          "effect": "trust"
-        },
-        {
-          "text": "I can understand that.",
-          "to": "town_end"
-        }
-      ]
-    },
-    "miss_home": {
-      "speech": "Music, games, shows. Stuff I can't exactly go back and watch. Cba making it a whole thing.",
-      "choices": [
-        {
-          "text": "Sure. We can leave it there.",
-          "to": "town_end",
-          "effect": "trust"
-        },
-        {
-          "text": "Sorry for bringing it up.",
-          "to": "apology"
-        }
-      ]
-    },
-    "town_end": {
-      "speech": "Thanks.",
-      "choices": [
-        {
-          "text": "Want to talk about something lighter?",
-          "to": "games"
-        },
-        {
-          "text": "Maybe another time.",
+          "text": "Let's leave it there.",
           "to": "root"
         }
       ]
     },
     "apology": {
-      "speech": "Alright. Just don't keep doing it.",
+      "speech": "Alright. Just show me you mean it next time.",
       "choices": [
         {
-          "text": "Understood.",
-          "to": "root"
-        },
-        {
-          "text": "Can we start over?",
+          "text": "Let's talk about something else.",
           "to": "root"
         }
       ]
     },
-    "cold_end": {
-      "speech": "Okay.",
+    "island": {
+      "speech": "I'm learning to live here. The island's beautiful when it isn't trying to kill you. Still feels like borrowing somebody else's life, though.",
       "choices": [
         {
-          "text": "Can we change the subject?",
+          "text": "What do you miss most?",
+          "to": "home"
+        },
+        {
+          "text": "Have you found somewhere that feels yours?",
+          "to": "corner"
+        },
+        {
+          "text": "You don't have to settle in all at once.",
+          "to": "corner",
+          "effect": "trust"
+        }
+      ]
+    },
+    "corner": {
+      "speech": "A dry roof and a place to put my things would be a start. I don't need a grand house. Just a little corner that's mine.",
+      "choices": [
+        {
+          "text": "It sounds like you're making a home.",
+          "to": "home",
+          "effect": "warm"
+        },
+        {
+          "text": "What do you keep there?",
+          "to": "making"
+        },
+        {
+          "text": "Let's talk about something else.",
           "to": "root"
         }
       ]
     },
-    "choso_reality": {
-      "speech": "I know he's fictional. Doesn't change that I like him.",
+    "home": {
+      "speech": "Ordinary things. Knowing where the light switches were. The sound of a kettle. A room where I didn't have to explain why I was there.",
       "choices": [
         {
-          "text": "Fair enough.",
-          "to": "choso_good"
+          "text": "You can miss home and still build a life here.",
+          "to": "home_reply",
+          "effect": "trust"
         },
         {
-          "text": "What about the actual show?",
-          "to": "jjk_others"
+          "text": "Maybe we'll find a way back someday.",
+          "to": "future"
+        },
+        {
+          "text": "We can talk about something else.",
+          "to": "root"
         }
       ]
     },
-    "lost_media": {
-      "speech": "Yeah. No way to watch it here, is there? I still remember the good bits, though.",
+    "home_reply": {
+      "speech": "I suppose so. Doesn't feel like giving up quite as much when you put it like that.",
       "choices": [
         {
-          "text": "What other shows do you remember?",
-          "to": "anime"
+          "text": "What's one small thing you'd like here?",
+          "to": "corner"
         },
         {
-          "text": "Do you miss the old world?",
-          "to": "miss_home"
-        },
-        {
-          "text": "Did you have a favourite character?",
-          "to": "choso_why"
+          "text": "Let's talk about something else.",
+          "to": "root"
         }
       ]
     },
-    "music_memory": {
-      "speech": "I can remember most of it. Not the same as actually hearing it, but whatever.",
+    "future": {
+      "speech": "Maybe. I'd rather not spend every day waiting for a door that might never open.",
       "choices": [
         {
-          "text": "Do you miss listening to music?",
-          "to": "miss_home"
+          "text": "Whatever happens, I hope you find somewhere you belong.",
+          "to": "home_reply",
+          "effect": "warm"
         },
         {
-          "text": "What games did you play?",
-          "to": "games"
-        },
-        {
-          "text": "Was the musical about Greek mythology?",
-          "to": "epic"
+          "text": "Let's talk about something else.",
+          "to": "root"
         }
       ]
     },
     "secret_offer": {
-      "speech": "I heard there's a Choso plush somewhere out there. I know, it's just a plush. But it's one of the few things that reminds me of home. Could you look for it?",
+      "speech": "I've been putting off making a lantern for my window. Back home I'd leave a light on when someone was coming back late. Here... I haven't felt like anyone was coming back. Would you help me make a start?",
       "choices": [
         {
-          "text": "Yes. I want to help.",
+          "text": "Of course. What do you need?",
           "to": "secret_accepted",
-          "action": "secret_start",
-          "when": "secret_available"
+          "when": "secret_available",
+          "action": "secret_start"
         },
         {
           "text": "Can we talk about it another time?",
@@ -778,25 +416,35 @@
       ]
     },
     "secret_accepted": {
-      "speech": "Thanks. I don't know where it is. If you find it, hold it in your main hand and show me. You can keep it; I just want to see it.",
+      "speech": "Craft an ordinary lantern. Nothing fancy. And there's something I'd like to talk through with you before I put it up. Either part can come first.",
       "choices": [
         {
-          "text": "I'll check my journal.",
+          "text": "I'll make one.",
           "to": "root"
+        },
+        {
+          "text": "What did you want to talk about?",
+          "to": "secret_question",
+          "when": "secret_active"
         }
       ]
     },
     "secret_progress": {
-      "speech": "Any luck with that plush? If you find it, hold it when you talk to me.",
+      "speech": "How's that lantern coming along? I've been thinking about why I've been leaving the window dark.",
       "choices": [
         {
-          "text": "I've found the plush. Look.",
-          "to": "secret_done",
-          "action": "secret_finish",
+          "text": "Let's talk about leaving the light on.",
+          "to": "secret_question",
           "when": "secret_active"
         },
         {
-          "text": "What exactly do you need?",
+          "text": "I've finished both parts.",
+          "to": "secret_done",
+          "when": "secret_active",
+          "action": "secret_finish"
+        },
+        {
+          "text": "Remind me what you need.",
           "to": "secret_hint"
         },
         {
@@ -806,50 +454,69 @@
       ]
     },
     "secret_hint": {
-      "speech": "The Choso plush. Somewhere on the island. Hold it in your main hand when you show me. You don't need to give it away.",
+      "speech": "Craft one ordinary lantern and talk with me about why a light in the window matters. Then come back. You can keep the lantern.",
       "choices": [
         {
-          "text": "Right. I'll get back to it.",
+          "text": "Let's talk about something else.",
           "to": "root"
         }
       ]
     },
-    "secret_done": {
-      "speech": "Wait, that's actually it. I didn't think I'd see something like that here again. ...Thanks. Seriously.",
+    "secret_question": {
+      "speech": "Part of me thinks making this place feel like home means I've stopped hoping to get back. Is that what it means?",
       "choices": [
         {
-          "text": "What makes it mean so much to you?",
-          "to": "secret_memory"
+          "text": "No. You can care about this place without forgetting the old one.",
+          "to": "secret_reflected",
+          "when": "secret_active",
+          "action": "secret_research"
         },
         {
-          "text": "I'm glad I found it.",
+          "text": "A light can be for the people who are here with you now.",
+          "to": "secret_reflected",
+          "when": "secret_active",
+          "action": "secret_research"
+        },
+        {
+          "text": "Give me a little time to think.",
+          "to": "root"
+        }
+      ]
+    },
+    "secret_reflected": {
+      "speech": "For the people who are here. I like that. Maybe it's time I stopped leaving the window dark.",
+      "choices": [
+        {
+          "text": "I'll finish the rest of the task.",
+          "to": "root"
+        },
+        {
+          "text": "I've finished both parts.",
+          "to": "secret_done",
+          "when": "secret_active",
+          "action": "secret_finish"
+        }
+      ]
+    },
+    "secret_done": {
+      "speech": "Thank you. I can make a life here without forgetting the one I had. I'll remember to leave a light on. And keep that lantern. Someone else might need one too.",
+      "choices": [
+        {
+          "text": "I'm glad I could help.",
           "to": "root"
         }
       ]
     },
     "secret_after": {
-      "speech": "Still can't believe you found it. Glad there's something here that reminds me of home. Don't make it a whole thing, though.",
+      "speech": "I'm trying to keep a light in the window these days. If we're ever separated again, I hope we both remember what it's for.",
       "choices": [
         {
-          "text": "I won't. See you around.",
+          "text": "A little reminder that someone is waiting.",
           "to": "root"
         },
         {
-          "text": "Want to talk about Choso again?",
-          "to": "choso"
-        }
-      ]
-    },
-    "secret_memory": {
-      "speech": "It's not really about the plush. It's the stuff I used to enjoy, the things that felt ordinary back home. Nice to have a reminder that all of that mattered.",
-      "choices": [
-        {
-          "text": "You don't have to forget those things.",
-          "to": "secret_after"
-        },
-        {
-          "text": "I'll leave you with that memory.",
-          "to": "root"
+          "text": "How are you settling in now?",
+          "to": "island"
         }
       ]
     }

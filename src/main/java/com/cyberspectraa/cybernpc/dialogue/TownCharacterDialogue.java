@@ -359,9 +359,6 @@ public final class TownCharacterDialogue {
                 if (id == null || !questState(player, "isActive", id)) {
                     return new Transition(page, "I don't have an unfinished request for you.");
                 }
-                // Kai's keepsake is an existing item. The item stays with the
-                // player; CyberQuest validates that it is actually held.
-                if ("mason".equals(script.id())) trySecretDelivery(player, script.id(), id);
                 if (questOperation(player, "turnIn", id)) {
                     change(state, "Trust", 1); // Exactly once per completed quest.
                     return enter(script, state, "secret_done");
@@ -412,12 +409,12 @@ public final class TownCharacterDialogue {
                     change(state, "Affection", 1);
                 }
             }
-            case "rude", "kai_choso", "kai_other" -> {
+            case "rude", "kai_cruel", "kai_dismissive", "kai_choso", "kai_other" -> {
                 // Repeated insults are not a friendship grinding mechanic.
                 // A repeated insult can only lower affinity again on a later day.
                 long day = gameTime / 24000L;
                 if (newChoice || day > state.getLong("LastInsultDay")) {
-                    change(state, "Affection", effect.equals("kai_choso") ? -2 : -1);
+                    change(state, "Affection", (effect.equals("kai_cruel") || effect.equals("kai_choso")) ? -2 : -1);
                     state.putLong("LastInsultDay", day);
                 }
             }
@@ -443,8 +440,8 @@ public final class TownCharacterDialogue {
     private static boolean maybeWalkAway(ServerPlayer player, CyberNpcEntity npc,
                                           CompoundTag state, String effect) {
         int chance = switch (effect) {
-            case "kai_choso" -> 70;
-            case "kai_other" -> 45;
+            case "kai_cruel", "kai_choso" -> 55;
+            case "kai_dismissive", "kai_other" -> 15;
             default -> 0;
         };
         if (chance == 0) return false;
@@ -526,6 +523,7 @@ public final class TownCharacterDialogue {
     private static boolean recordSecretDiscovery(ServerPlayer player, String storyId) {
         if (!ModList.get().isLoaded("cyberquest")) return false;
         String name = switch (storyId) {
+            case "mason" -> "kai";
             case "town_npc_2" -> "elara";
             case "town_npc_3" -> "rowan";
             case "town_npc_4" -> "felix";
@@ -542,19 +540,6 @@ public final class TownCharacterDialogue {
         } catch (ReflectiveOperationException | RuntimeException ex) {
             LOGGER.warn("Couldn't record {}'s personal quest discovery", name, ex);
             return false;
-        }
-    }
-
-    private static void trySecretDelivery(ServerPlayer player, String storyId, ResourceLocation id) {
-        if (!ModList.get().isLoaded("cyberquest")) return;
-        try {
-            Class<?> type = Class.forName("com.cyberspectraa.cyberquest.quest.QuestManager");
-            // Do not fall back to the generic multi-quest delivery handler.
-            // The legacy CyberServer Mason quest consumes this same keepsake.
-            type.getMethod("tryDeliverItemsForQuest", ServerPlayer.class, String.class,
-                    ResourceLocation.class).invoke(null, player, storyId, id);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            LOGGER.warn("Couldn't handle personal quest hand-in for {}", storyId, ex);
         }
     }
 
