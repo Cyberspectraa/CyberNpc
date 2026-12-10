@@ -21,15 +21,14 @@ import java.util.List;
  * Client is only a viewer; the server owns offers, sessions and transactions.
  */
 public final class NpcShopScreen extends Screen {
-    private static final int PANEL_BG = 0xF3272018;
-    private static final int PANEL_EDGE = 0xFF785A37;
-    private static final int SLOT_BG = 0xFF39352E;
-    private static final int TEXT = 0xFFEDE2C6;
-    private static final int SUBTEXT = 0xFFB8A98B;
+    private static final int TEXT = NpcUiStyle.TEXT;
+    private static final int SUBTEXT = NpcUiStyle.MUTED;
+    private static final int INK = NpcUiStyle.INK;
+    private static final int PRICE = 0xFF6A4B2B;
 
     private final ShopSnapshotPacket snapshot;
     private final boolean selling;
-    private final int page;
+    private int page;
     private final List<Button> rowButtons = new ArrayList<>();
     private int panelX, panelY, panelW, panelH, rows;
     private boolean waiting;
@@ -72,16 +71,19 @@ public final class NpcShopScreen extends Screen {
     protected void init() {
         super.init();
         rowButtons.clear();
-        rows = Math.max(2, Math.min(5, (height - 120) / 28));
+        rows = Math.max(1, Math.min(5, (height - 120) / 28));
+        page = Math.max(0, Math.min(page, pageCount() - 1));
         panelW = Math.min(302, Math.max(176, width - 18));
         panelH = 104 + rows * 28;
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
 
-        addRenderableWidget(Button.builder(Component.literal("Buy"),
+        Button buyTab = addRenderableWidget(Button.builder(Component.literal("Buy"),
                 b -> changeTab(false)).bounds(panelX + 10, panelY + 26, 52, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Sell"),
+        Button sellTab = addRenderableWidget(Button.builder(Component.literal("Sell"),
                 b -> changeTab(true)).bounds(panelX + 67, panelY + 26, 52, 20).build());
+        buyTab.active = selling;
+        sellTab.active = !selling;
 
         int start = Math.min(page, pageCount() - 1) * rows;
         for (int i = 0; i < rows; i++) {
@@ -90,7 +92,8 @@ public final class NpcShopScreen extends Screen {
                     b -> trade(absoluteIndex))
                     .bounds(panelX + panelW - 60, panelY + 52 + 28 * i, 49, 20)
                     .build();
-            button.active = absoluteIndex < stock().size();
+            button.active = absoluteIndex < stock().size() && !waiting;
+            button.visible = absoluteIndex < stock().size();
             if (button.active) {
                 ShopSnapshotPacket.Line offer = stock().get(absoluteIndex);
                 button.setTooltip(Tooltip.create(Component.literal(offer.count() + " x "
@@ -134,21 +137,17 @@ public final class NpcShopScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // World remains visible behind a modest Minecraft-style shop panel.
-        graphics.fill(panelX - 2, panelY - 2, panelX + panelW + 2,
-                panelY + panelH + 2, PANEL_EDGE);
-        graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, PANEL_BG);
-        graphics.fill(panelX + 7, panelY + 49,
-                panelX + panelW - 7, panelY + 50, PANEL_EDGE);
-        graphics.fill(panelX + 7, panelY + panelH - 49,
-                panelX + panelW - 7, panelY + panelH - 48, PANEL_EDGE);
+        // Match the dialogue UI's actual Minecraft wood and book textures.
+        NpcUiStyle.drawWoodPanel(graphics, panelX, panelY, panelW, panelH);
+        NpcUiStyle.paperPanel(graphics, panelX + 8, panelY + 50,
+                panelW - 16, rows * 28 + 1);
 
         String merchantTitle = font.plainSubstrByWidth(snapshot.merchant() + "'s Shop",
                 Math.max(60, panelW - 24));
         graphics.drawString(font, merchantTitle, panelX + 10, panelY + 8, TEXT, false);
         String wallet = "Coins: " + CurrencyValue.formatCoins(snapshot.wallet());
         graphics.drawString(font, font.plainSubstrByWidth(wallet,
-                Math.max(80, panelW - 136)), panelX + 129, panelY + 32, SUBTEXT, false);
+                Math.max(1, panelW - 139)), panelX + 129, panelY + 32, SUBTEXT, false);
 
         List<ShopSnapshotPacket.Line> stock = stock();
         int pageIndex = Math.min(page, pageCount() - 1);
@@ -156,20 +155,26 @@ public final class NpcShopScreen extends Screen {
         for (int i = 0; i < rows && i + start < stock.size(); i++) {
             ShopSnapshotPacket.Line offer = stock.get(start + i);
             int x = panelX + 11, y = panelY + 52 + 28 * i;
-            graphics.fill(x, y + 1, x + 19, y + 20, SLOT_BG);
+            // Recessed pixel-art inventory slot, not a floating card.
+            graphics.fill(x, y + 1, x + 20, y + 21, 0xFF8D693F);
+            graphics.fill(x + 1, y + 2, x + 19, y + 20, 0xFFC8A575);
+            graphics.fill(x + 1, y + 20, x + 20, y + 21, 0xFFF1D6A5);
             graphics.renderItem(offer.item(), x + 2, y + 2);
             String label = offer.count() + " x " + offer.item().getHoverName().getString();
             graphics.drawString(font, font.plainSubstrByWidth(label,
-                    Math.max(65, panelW - 104)), x + 25, y + 2, TEXT, false);
+                    Math.max(42, panelW - 106)), x + 25, y + 2, INK, false);
             graphics.drawString(font,
                     font.plainSubstrByWidth(CurrencyValue.formatCoins(offer.price()),
-                            Math.max(65, panelW - 104)), x + 25, y + 13, SUBTEXT, false);
+                            Math.max(42, panelW - 106)), x + 25, y + 13, PRICE, false);
+            if (i + 1 < rows && i + start + 1 < stock.size()) {
+                graphics.fill(panelX + 12, y + 25, panelX + panelW - 12, y + 26, 0x668D693F);
+            }
         }
         if (stock.isEmpty()) {
             graphics.drawCenteredString(font,
                     selling ? "This shop isn't buying anything yet."
                             : "This shop has no goods listed yet.",
-                    width / 2, panelY + 64, SUBTEXT);
+                    width / 2, panelY + 58, INK);
         }
         String message = waiting ? "Trading..."
                 : (snapshot.message().isBlank()

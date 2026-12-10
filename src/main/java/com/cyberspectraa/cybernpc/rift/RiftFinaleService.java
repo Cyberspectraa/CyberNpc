@@ -46,7 +46,7 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = CyberNpc.MOD_ID)
 public final class RiftFinaleService {
-    public static final int CREDITS_TICKS = 72 * 20;
+    public static final int CREDITS_TICKS = 78 * 20;
     // The decision is made in a non-pausing GUI. Give players time to read.
     private static final int PROMPT_TICKS = 90 * 20;
     private static final String DATA = "CyberNpcRiftDeparture";

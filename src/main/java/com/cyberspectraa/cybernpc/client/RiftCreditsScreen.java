@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
  * steady scrolling credit roll. No overlapping cards, moving backgrounds,
  * synthetic glows, font animations or interpolated text scaling.
  *
- * The dedicated server still controls all 72 seconds of the finale, player
+ * The dedicated server still controls all 78 seconds of the finale, player
  * invisibility, the saved departure and the final disconnect.
  */
 public final class RiftCreditsScreen extends Screen {
@@ -23,6 +23,7 @@ public final class RiftCreditsScreen extends Screen {
     private static final int THANKS_END = 600;
     private static final int ROLL_END = 1240;
     private static final int END = 1440;
+    private static final int TEASER_TICK = END + 20;
 
     private record CreditEntry(String name, String description) {}
     private record CreditGroup(String title, CreditEntry[] entries) {}
@@ -54,6 +55,8 @@ public final class RiftCreditsScreen extends Screen {
 
     private final RiftCreditsPacket summary;
     private SimpleSoundInstance backgroundMusic;
+    private SimpleSoundInstance teaserSound;
+    private boolean teaserPlayed;
     private int elapsed;
 
     private RiftCreditsScreen(RiftCreditsPacket summary) {
@@ -76,7 +79,7 @@ public final class RiftCreditsScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        if (backgroundMusic == null) {
+        if (backgroundMusic == null && elapsed < END) {
             Minecraft client = Minecraft.getInstance();
             client.getMusicManager().stopPlaying();
             backgroundMusic = SimpleSoundInstance.forMusic(ModSounds.RIFT_OUTRO_MUSIC.get());
@@ -90,16 +93,35 @@ public final class RiftCreditsScreen extends Screen {
             Minecraft.getInstance().getSoundManager().stop(backgroundMusic);
             backgroundMusic = null;
         }
+        if (teaserSound != null) {
+            Minecraft.getInstance().getSoundManager().stop(teaserSound);
+            teaserSound = null;
+        }
         super.removed();
     }
 
     @Override
     public void tick() {
         elapsed++;
+        Minecraft client = Minecraft.getInstance();
+        if (elapsed >= END && backgroundMusic != null) {
+            client.getSoundManager().stop(backgroundMusic);
+            backgroundMusic = null;
+        }
+        if (!teaserPlayed && elapsed >= TEASER_TICK) {
+            teaserPlayed = true;
+            client.getMusicManager().stopPlaying();
+            teaserSound = SimpleSoundInstance.forUI(ModSounds.RIFT_TEASER.get(), 1.0F, 0.8F);
+            client.getSoundManager().play(teaserSound);
+        }
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (elapsed >= END) {
+            graphics.fill(0, 0, width, height, 0xFF000000);
+            return;
+        }
         RiftUiStyle.background(graphics, width, height);
         float time = elapsed + Math.max(0F, Math.min(1F, partialTick));
 

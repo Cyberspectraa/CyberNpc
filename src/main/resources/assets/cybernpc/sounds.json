@@ -231,5 +231,12 @@
         "stream": true
       }
     ]
+  },
+  "rift_teaser": {
+    "sounds": [
+      {
+        "name": "cybernpc:music/rift_teaser"
+      }
+    ]
   }
 }
