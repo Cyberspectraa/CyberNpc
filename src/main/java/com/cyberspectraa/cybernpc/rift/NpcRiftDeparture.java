@@ -16,7 +16,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -95,8 +94,8 @@ public final class NpcRiftDeparture {
     public static boolean touch(CyberNpcEntity npc, BlockPos touched) {
         if (!(npc.level() instanceof ServerLevel level) || !armed(npc, level.getServer())
                 || !eligible(npc) || lower(level, touched) == null) return false;
-        if (!level.getBlockState(touched).getShape(level, touched, CollisionContext.of(npc))
-                .bounds().move(touched).intersects(npc.getBoundingBox())) return false;
+        BlockPos anchor = lower(level, touched);
+        if (anchor == null || !RiftGeometry.intersects(level, anchor, npc.getBoundingBox())) return false;
         String id = npc.getStoryNpcId();
         MinecraftServer server = level.getServer();
         RiftDepartureData data = RiftDepartureData.get(server);

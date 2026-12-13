@@ -1,12 +1,7 @@
 package com.cyberspectraa.cybernpc.block;
 
 import com.cyberspectraa.cybernpc.registry.ModBlockEntities;
-import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
-import com.cyberspectraa.cybernpc.rift.NpcRiftDeparture;
 import com.cyberspectraa.cybernpc.rift.RiftBlockEntity;
-import com.cyberspectraa.cybernpc.rift.RiftFinaleService;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +11,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -34,8 +30,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 /**
- * Two blocks high, one block wide: the series' final crossing.
- * Keep the existing model and mandatory Photon FX. Physically touching the
+ * Two-block saved anchor for the four-block-high animated final crossing.
+ * The block entity performs the enlarged contact check and Photon FX. Physically touching the
  * tear offers a server-verified confirmation; never begin on contact alone.
  * Preserve the existing island_rift block/item ID and save compatibility.
  */
@@ -110,22 +106,10 @@ public final class IslandRiftBlock extends Block implements EntityBlock {
         return Shapes.empty();
     }
 
-    // Do not teleport on contact, or add a right-click menu to the Rift.
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!level.isClientSide && entity instanceof ServerPlayer player) {
-            // Only the narrow visible tear, not the entire 1x1 block cell,
-            // should offer the irreversible end-of-series decision.
-            VoxelShape tear = state.getValue(FACING).getAxis() == Direction.Axis.X
-                    ? EAST_WEST : NORTH_SOUTH;
-            if (tear.bounds().move(pos).intersects(player.getBoundingBox())) {
-                RiftFinaleService.touch(player, pos);
-            }
-        }
-        if (!level.isClientSide && entity instanceof CyberNpcEntity npc) {
-            NpcRiftDeparture.touch(npc, pos);
-        }
-        super.entityInside(state, level, pos, entity);
+    public RenderShape getRenderShape(BlockState state) {
+        // The lower block entity draws the complete four-block-high tear.
+        return RenderShape.INVISIBLE;
     }
 
     @Override

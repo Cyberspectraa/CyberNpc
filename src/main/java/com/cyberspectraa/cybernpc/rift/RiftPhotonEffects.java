@@ -22,9 +22,9 @@ public final class RiftPhotonEffects {
 
     public static void play(ServerLevel level, BlockPos lowerPos) {
         // The block effect anchors to its center; -0.5 Y anchors the base
-        // of the 2-block tall visual exactly at the lower block's floor.
+        // of the 4-block tall visual exactly at the lower block's floor.
         String command = String.format(Locale.ROOT,
-                "photon fx %s block %d %d %d 0 -0.5 0 0 0 0 1 1 1 0 false true false",
+                "photon fx %s block %d %d %d 0 -0.5 0 0 0 0 2 2 2 0 false true false",
                 EFFECT_ID, lowerPos.getX(), lowerPos.getY(), lowerPos.getZ());
 
         CommandSourceStack source = level.getServer().createCommandSourceStack()

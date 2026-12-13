@@ -19,7 +19,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -39,7 +38,7 @@ import java.util.UUID;
 
 /**
  * Server-authoritative, opt-in Rift finale. The Rift is still not a portal:
- * crossing its two-block tear offers a decision. A committed departure plays
+ * crossing its enlarged tear offers a decision. A committed departure plays
  * private client credits, records a save-safe snapshot and ends the connection.
  *
  * No quest/relationship rewards, NPC despawns or world flags are changed.
@@ -81,7 +80,7 @@ public final class RiftFinaleService {
 
     private RiftFinaleService() {}
 
-    /** Invoked when a player's body physically intersects either Rift half. */
+    /** Invoked when a player's body physically intersects the enlarged Rift opening. */
     public static void touch(ServerPlayer player, BlockPos touched) {
         if (player.isSpectator() || !player.isAlive() || player.getServer() == null) return;
         UUID id = player.getUUID();
@@ -98,7 +97,7 @@ public final class RiftFinaleService {
         if (block.getValue(IslandRiftBlock.HALF) == DoubleBlockHalf.UPPER) {
             lower = touched.below();
         }
-        if (!validRift(player, lower)) return;
+        if (!RiftGeometry.intersects(player.level(), lower, player.getBoundingBox())) return;
         long now = player.getServer().overworld().getGameTime();
         PROMPTS.put(id, new Prompt(player.level().dimension(), lower, now + PROMPT_TICKS));
         CyberNpcNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
@@ -144,15 +143,6 @@ public final class RiftFinaleService {
     private static void reject(ServerPlayer player, String reason) {
         CyberNpcNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new RiftDecisionFeedbackPacket(reason));
-    }
-
-    private static boolean validRift(ServerPlayer player, BlockPos lower) {
-        BlockState bottom = player.level().getBlockState(lower);
-        BlockState upper = player.level().getBlockState(lower.above());
-        return bottom.is(ModBlocks.ISLAND_RIFT.get())
-                && bottom.getValue(IslandRiftBlock.HALF) == DoubleBlockHalf.LOWER
-                && upper.is(ModBlocks.ISLAND_RIFT.get())
-                && upper.getValue(IslandRiftBlock.HALF) == DoubleBlockHalf.UPPER;
     }
 
     private static void startCredits(ServerPlayer player) {
@@ -314,9 +304,8 @@ public final class RiftFinaleService {
     private static boolean touchingRift(ServerPlayer player) {
         BlockPos b = player.blockPosition();
         for (BlockPos pos : BlockPos.betweenClosed(
-                b.offset(-1, -1, -1), b.offset(1, 2, 1))) {
-            if (player.level().getBlockState(pos).is(ModBlocks.ISLAND_RIFT.get())
-                    && player.getBoundingBox().intersects(new AABB(pos))) return true;
+                b.offset(-2, -4, -2), b.offset(2, 2, 2))) {
+            if (RiftGeometry.intersects(player.level(), pos, player.getBoundingBox())) return true;
         }
         return false;
     }
