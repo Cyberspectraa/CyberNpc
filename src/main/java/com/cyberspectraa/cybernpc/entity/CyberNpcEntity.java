@@ -569,6 +569,7 @@ public class CyberNpcEntity extends PathfinderMob {
         // Main Seven only: small-radius defensive melee, never proactive
         // Wild-NPC hunting or aggression towards players.
         goalSelector.addGoal(2, new MainSevenDefense.DefenseGoal(this));
+        goalSelector.addGoal(3, new com.cyberspectraa.cybernpc.rift.RiftEscort.FollowGoal(this));
         goalSelector.addGoal(5, new ConditionalRandomStrollGoal(this, 1.0D, 120));
         goalSelector.addGoal(6, new ConditionalLookAtPlayerGoal(this, 8.0F));
         goalSelector.addGoal(7, new ConditionalRandomLookAroundGoal(this));
@@ -2787,8 +2788,10 @@ public class CyberNpcEntity extends PathfinderMob {
                     SpecialNpcSavedData.get(serverLevel)
                             .ensureRegistered(this);
                 }
-                buildingBrain.tick();
-                serviceBrain.tick();
+                if (!com.cyberspectraa.cybernpc.rift.RiftEscort.maintain(this)) {
+                    buildingBrain.tick();
+                    serviceBrain.tick();
+                }
                 // Dialogue attention must win over idle/service look goals.
                 NpcDialogueController.tickConversationFacing(this);
             } else {

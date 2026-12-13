@@ -73,7 +73,7 @@ public final class RiftLedgerScreen extends Screen {
         }
         if (rows.isEmpty()) graphics.drawCenteredString(font, "No completed departures", width / 2, 54, RiftUiStyle.DETAIL);
         graphics.drawCenteredString(font, (page + 1) + " / " + pages(), width / 2, height - 43, RiftUiStyle.DETAIL);
-        String count = npcTab ? "Seven named characters" : snapshot.totalPlayers() + " recorded departures";
+        String count = npcTab ? "Seven named characters and saved relationships" : snapshot.totalPlayers() + " recorded departures";
         if (!npcTab && snapshot.totalPlayers() > rows.size()) count += " (latest " + rows.size() + " shown)";
         RiftUiStyle.centered(graphics, font, width, width / 2, height - 61, count, RiftUiStyle.DETAIL, 1F);
         super.render(graphics, mouseX, mouseY, partialTick);

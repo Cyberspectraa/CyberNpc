@@ -26,7 +26,7 @@ public final class RiftCreditsScreen extends Screen {
     private static final int END = RiftFinaleService.OUTRO_TICKS;
     // The existing teaser includes its own quiet lead-in. Start it at the
     // beginning of the exit rather than adding another second of silence.
-    private static final int TEASER_TICK = END;
+    private static final int TEASER_TICK = END + 60;
 
     private record CreditEntry(String name, String description) {}
     private record CreditGroup(String title, CreditEntry[] entries) {}
@@ -162,8 +162,9 @@ public final class RiftCreditsScreen extends Screen {
             float exit = time - END;
             // The roar's quiet lead-in gives the eye time to follow the
             // tunnel before it brightens. End on white, never a black hold.
-            float white = RiftUiStyle.smooth((exit - 20F)
-                    / Math.max(1F, RiftFinaleService.EXIT_TICKS - 28F));
+            float white = exit < 80F
+                    ? 0.72F * RiftUiStyle.smooth(exit / 80F)
+                    : 0.72F + 0.28F * RiftUiStyle.smooth((exit - 80F) / 72F);
             RiftPassageEffect.draw(graphics, width, height, time, 1F, white);
             return;
         }

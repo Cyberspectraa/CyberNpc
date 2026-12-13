@@ -64,7 +64,8 @@ public final class RiftDepartureData extends SavedData {
         CompoundTag entry = npcs.get(id);
         return entry == null ? new CompoundTag() : entry.copy();
     }
-    public boolean recordNpc(CyberNpcEntity npc, CompoundTag snapshot) {
+    public boolean recordNpc(CyberNpcEntity npc, CompoundTag snapshot, ListTag relationships,
+                             UUID leader, String leaderName) {
         String id = npc.getStoryNpcId();
         if (!STORY_IDS.contains(id) || departed(id)) return false;
         CompoundTag entry = new CompoundTag();
@@ -75,6 +76,12 @@ public final class RiftDepartureData extends SavedData {
         entry.putLong("GameTime", npc.level().getGameTime());
         entry.putString("Dimension", npc.level().dimension().location().toString());
         entry.put("Entity", snapshot.copy());
+        entry.putInt("RelationshipSchema", 1);
+        entry.put("Relationships", relationships.copy());
+        if (leader != null) {
+            entry.putUUID("FollowedPlayer", leader);
+            entry.putString("FollowedPlayerName", leaderName);
+        }
         npcs.put(id, entry);
         setDirty();
         return true;

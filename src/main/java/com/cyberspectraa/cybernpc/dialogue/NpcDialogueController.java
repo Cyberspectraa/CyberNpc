@@ -10,6 +10,7 @@ import com.cyberspectraa.cybernpc.network.CyberNpcNetwork;
 import com.cyberspectraa.cybernpc.network.DialogueOpenPacket;
 import com.cyberspectraa.cybernpc.service.NpcServiceRole;
 import com.cyberspectraa.cybernpc.town.TownLandmarks;
+import com.cyberspectraa.cybernpc.rift.RiftEscort;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -75,6 +76,16 @@ public final class NpcDialogueController {
      * Run after service AI (server side) so the head and torso steadily face
      * the active conversation partner, then release immediately on Close.
      */
+    private static DialogueView.Option escortOption(ServerPlayer player, CyberNpcEntity npc) {
+        if (RiftEscort.ownedBy(npc, player)) return option("rift_stay", "Stay here for now.");
+        if (RiftEscort.canStart(npc, player)) return option("rift_follow", "Will you come with me?");
+        return null;
+    }
+
+    public static boolean isConversing(CyberNpcEntity npc) {
+        return FACING.containsKey(npc.getUUID());
+    }
+
     public static void tickConversationFacing(CyberNpcEntity npc) {
         if (npc == null || npc.getNpcType() == NpcType.WILD
                 || !(npc.level() instanceof ServerLevel level)) return;
@@ -273,6 +284,21 @@ public final class NpcDialogueController {
             .findFirst().orElseThrow().label();
         String page = session.page();
 
+        if ("rift_follow".equals(action) || "rift_stay".equals(action)) {
+            boolean follow = "rift_follow".equals(action);
+            String response;
+            if (follow) response = RiftEscort.start(npc, player)
+                    ? "I trust you. Lead the way." : "I cannot leave with you right now.";
+            else {
+                if (RiftEscort.ownedBy(npc, player)) RiftEscort.stop(npc);
+                response = "All right. I will stay here.";
+            }
+            SESSIONS.put(player.getUUID(), new Session(npc.getUUID(), "root",
+                    player.level().getGameTime() + SESSION_LIFETIME));
+            send(player, npc, "root", playerLine, response);
+            return;
+        }
+
         if (action.startsWith("area_")) {
             String next = page;
             String reply = "Which place are you looking for?";
@@ -445,6 +471,8 @@ public final class NpcDialogueController {
                 if (original.size() == 8) options.add(original.get(6));
                 if (!knownPlaces(player, npc).isEmpty())
                     options.add(option("area_list_0", "Can you give me directions?"));
+                DialogueView.Option escort = escortOption(player, npc);
+                if (escort != null) options.add(escort);
                 options.add(option("area_back", "Back to other topics."));
                 options.add(option("leave", "See you."));
                 return List.copyOf(options);
@@ -465,11 +493,16 @@ public final class NpcDialogueController {
         }
         if (authored) {
             List<DialogueView.Option> original = TownCharacterDialogue.options(player, npc, page);
-            if (!"root".equals(page) || original.size() <= 1 || knownPlaces(player, npc).isEmpty())
-                return original;
+            if (!"root".equals(page) || original.size() <= 1) return original;
+            boolean directions = !knownPlaces(player, npc).isEmpty();
+            DialogueView.Option escort = escortOption(player, npc);
+            if (!directions && escort == null) return original;
             options.addAll(original);
-            if (options.size() == 8) options.set(6, option("area_more", "More topics and directions."));
-            else options.add(options.size() - 1, option("area_list_0", "Can you give me directions?"));
+            if (options.size() == 8 || (directions && escort != null)) {
+                if (options.size() == 8) options.set(6, option("area_more", "More topics."));
+                else options.add(options.size() - 1, option("area_more", "More topics."));
+            } else options.add(options.size() - 1, directions
+                    ? option("area_list_0", "Can you give me directions?") : escort);
             return List.copyOf(options);
         }
         if (page.startsWith("intro_")) {

@@ -3,6 +3,8 @@ package com.cyberspectraa.cybernpc.rift;
 import com.cyberspectraa.cybernpc.network.CyberNpcNetwork;
 import com.cyberspectraa.cybernpc.network.RiftLedgerPacket;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.PacketDistributor;
 import java.time.Instant;
@@ -25,6 +27,23 @@ public final class RiftLedgerService {
             CompoundTag record = data.npcRecord(id);
             npcs.add(RiftDepartureData.name(id) + " | " + (record.isEmpty()
                     ? "Not departed" : "Departed - " + date(record)));
+            if (record.isEmpty()) continue;
+            npcs.add("  Followed: " + (record.hasUUID("FollowedPlayer")
+                    ? record.getString("FollowedPlayerName") : "Not recorded / admin crossing"));
+            if (!record.contains("RelationshipSchema")) {
+                npcs.add("  Earlier departure; no relationship snapshot.");
+                continue;
+            }
+            ListTag relationships = record.getList("Relationships", Tag.TAG_COMPOUND);
+            npcs.add("  " + relationships.size() + " recorded player relationships");
+            int shown = Math.min(250, relationships.size());
+            for (int i = 0; i < shown; i++) {
+                CompoundTag row = relationships.getCompound(i);
+                npcs.add("  " + row.getString("Name") + " | Trust " + row.getInt("Trust")
+                        + " | Affection " + row.getInt("Affection") + " | Visits " + row.getInt("Visits"));
+            }
+            if (shown < relationships.size())
+                npcs.add("  " + (relationships.size() - shown) + " more saved in world data.");
         }
         List<String> players = data.playerRecords().stream()
                 .sorted(Comparator.comparingLong((CompoundTag t) -> t.getLong("Time")).reversed()

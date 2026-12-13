@@ -55,7 +55,7 @@ final class RiftPassageEffect {
             // abruptly covering the whole scene with a white rectangle.
             if (exit > 0F) {
                 float approach = RiftUiStyle.smooth(exit);
-                int diameter = Math.max(1, Math.round(side * (0.14F + 2.2F * approach * approach)));
+                int diameter = Math.max(1, Math.round(side * (0.14F + 3.6F * approach * approach)));
                 g.setColor(1F, 1F, 1F, intensity * RiftUiStyle.smooth(exit * 4F));
                 g.blit(EXIT, (w - diameter) / 2, (h - diameter) / 2,
                         diameter, diameter, 0F, 0F, 64, 64, 64, 64);
@@ -67,7 +67,7 @@ final class RiftPassageEffect {
 
         // The last portion of the arrival is a steady, gentle white-out,
         // including a brief white hold before the server disconnects.
-        float wash = RiftUiStyle.smooth((exit - 0.52F) / 0.48F);
+        float wash = RiftUiStyle.smooth((exit - 0.72F) / 0.28F);
         if (wash > 0F) g.fill(0, 0, w, h, (Math.round(255F * wash) << 24) | 0xFFFFFF);
     }
 

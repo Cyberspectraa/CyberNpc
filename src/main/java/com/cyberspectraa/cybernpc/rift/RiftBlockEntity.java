@@ -33,12 +33,16 @@ public final class RiftBlockEntity extends BlockEntity {
                 || !RiftGeometry.intact(level, pos)) return;
 
         AABB bounds = RiftGeometry.bounds(pos);
+        if (serverLevel.getGameTime() % 10 == Math.floorMod(pos.asLong(), 10L)) {
+            for (CyberNpcEntity npc : serverLevel.getEntitiesOfClass(CyberNpcEntity.class,
+                    bounds.inflate(16), RiftEscort::active)) RiftEscort.notice(npc, pos);
+        }
         for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, bounds)) {
             if (RiftGeometry.intersects(level, pos, player.getBoundingBox()))
                 RiftFinaleService.touch(player, pos);
         }
         for (CyberNpcEntity npc : serverLevel.getEntitiesOfClass(CyberNpcEntity.class, bounds)) {
-            // NPC service still requires a developer-armed, eligible character.
+            // Only an eligible escort approaching this Rift or an admin-armed NPC may cross.
             NpcRiftDeparture.touch(npc, pos);
         }
 

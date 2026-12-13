@@ -32,7 +32,7 @@ public final class NpcRiftDeparture {
     private static UUID restoring;
     private NpcRiftDeparture() {}
 
-    private static boolean eligible(CyberNpcEntity npc) {
+    static boolean eligible(CyberNpcEntity npc) {
         return RiftDepartureData.STORY_IDS.contains(npc.getStoryNpcId())
                 && npc.getNpcType() != NpcType.WILD && !npc.isSpecialServiceNpc()
                 && npc.getSpecialNpcId() == null && npc.isAlive()
@@ -48,9 +48,15 @@ public final class NpcRiftDeparture {
         }
         return false;
     }
+    static boolean canBegin(CyberNpcEntity npc) {
+        if (!(npc.level() instanceof ServerLevel level) || !eligible(npc)) return false;
+        return !RiftDepartureData.get(level.getServer()).departed(npc.getStoryNpcId())
+                && !anotherLoaded(level.getServer(), npc.getStoryNpcId(), npc.getUUID());
+    }
     public static String arm(CyberNpcEntity npc) {
         if (!(npc.level() instanceof ServerLevel level) || !eligible(npc))
             return "Select a living, awake Main Seven NPC without a mount, leash or service assignment.";
+        if (RiftEscort.active(npc)) return "That character is already following a player.";
         String id = npc.getStoryNpcId();
         MinecraftServer server = level.getServer();
         if (RiftDepartureData.get(server).departed(id)) return "That character has already departed.";
@@ -92,27 +98,35 @@ public final class NpcRiftDeparture {
                 ? bottom : null;
     }
     public static boolean touch(CyberNpcEntity npc, BlockPos touched) {
-        if (!(npc.level() instanceof ServerLevel level) || !armed(npc, level.getServer())
-                || !eligible(npc)) return false;
+        if (!(npc.level() instanceof ServerLevel level) || !eligible(npc)) return false;
+        boolean manual = armed(npc, level.getServer());
+        if (!manual && !RiftEscort.active(npc)) return false;
         BlockPos anchor = lower(level, touched);
-        if (anchor == null || !RiftGeometry.intersects(level, anchor, npc.getBoundingBox())) return false;
+        if (anchor == null || !RiftGeometry.intersects(level, anchor, npc.getBoundingBox())
+                || (!manual && !RiftEscort.crossing(npc, anchor))) return false;
         String id = npc.getStoryNpcId();
         MinecraftServer server = level.getServer();
         RiftDepartureData data = RiftDepartureData.get(server);
         if (data.departed(id) || anotherLoaded(server, id, npc.getUUID())) {
             disarm(npc);
+            RiftEscort.stop(npc);
             return false;
         }
         CompoundTag snapshot;
+        net.minecraft.nbt.ListTag relationships;
         try {
             snapshot = npc.saveWithoutId(new CompoundTag());
-        } catch (RuntimeException ex) {
+            relationships = RiftRelationshipSnapshot.capture(server, id);
+        } catch (java.io.IOException | RuntimeException ex) {
             disarm(npc);
-            LOGGER.error("Could not snapshot {}", id, ex);
+            RiftEscort.stop(npc);
+            LOGGER.error("Could not snapshot {} or player relationships; departure cancelled", id, ex);
             return false;
         }
-        if (!data.recordNpc(npc, snapshot)) return false;
+        if (!data.recordNpc(npc, snapshot, relationships, RiftEscort.leaderId(npc),
+                RiftEscort.leaderName(npc))) return false;
         disarm(npc);
+        RiftEscort.stop(npc);
         // Flush departure index before discard. Join guard blocks a stale chunk copy.
         // This cannot make Minecraft's separate world/entity files fully transactional.
         server.overworld().getDataStorage().save();

@@ -28,7 +28,7 @@ public record RiftLedgerPacket(List<String> npcs, List<String> players, int tota
         return List.copyOf(lines);
     }
     public static RiftLedgerPacket decode(FriendlyByteBuf buf) {
-        return new RiftLedgerPacket(read(buf, 7), read(buf, 2048), buf.readVarInt());
+        return new RiftLedgerPacket(read(buf, 2048), read(buf, 2048), buf.readVarInt());
     }
     public static void handle(RiftLedgerPacket packet, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context ctx = supplier.get();
