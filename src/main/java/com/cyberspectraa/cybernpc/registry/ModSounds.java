@@ -79,6 +79,9 @@ public final class ModSounds {
                     () -> SoundEvent.createVariableRangeEvent(
                             new ResourceLocation(CyberNpc.MOD_ID, "rift_outro_music")));
 
+    public static final RegistryObject<SoundEvent> RIFT_IDLE =
+            registerDialogueVoice("rift_idle");
+
     public static final RegistryObject<SoundEvent> RIFT_TEASER =
             registerDialogueVoice("rift_teaser");
 

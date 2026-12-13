@@ -50,6 +50,9 @@ public final class RiftCreditsScreen extends Screen {
             }),
             new CreditGroup("MUSIC", new CreditEntry[]{
                     new CreditEntry("AtlasAudio", "Outro soundtrack via Pixabay")
+            }),
+            new CreditGroup("SOUND EFFECTS", new CreditEntry[]{
+                    new CreditEntry("couchHero (Freesound)", "Portal_Idle - Pixabay")
             })
     };
 
@@ -65,6 +68,7 @@ public final class RiftCreditsScreen extends Screen {
     }
 
     public static void open(RiftCreditsPacket summary) {
+        RiftAmbientSounds.stopAll();
         Minecraft.getInstance().setScreen(new RiftCreditsScreen(summary));
     }
 

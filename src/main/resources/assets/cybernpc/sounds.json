@@ -238,5 +238,13 @@
         "name": "cybernpc:music/rift_teaser"
       }
     ]
+  },
+  "rift_idle": {
+    "sounds": [
+      {
+        "name": "cybernpc:rift/portal_idle",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }
