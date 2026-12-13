@@ -11,8 +11,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Credits in the style of Minecraft's own ending: a few quiet cards, then one
- * steady scrolling credit roll. No overlapping cards, moving backgrounds,
- * synthetic glows, font animations or interpolated text scaling.
+ * steady scrolling credit roll. A restrained pixel-art passage connects
+ * the jump, credits and final white-out without obscuring the text.
  *
  * The dedicated server controls the jump transition and 78-second finale, player
  * invisibility, the saved departure and the final disconnect.
@@ -23,8 +23,10 @@ public final class RiftCreditsScreen extends Screen {
     private static final int PEOPLE_END = 500;
     private static final int THANKS_END = 600;
     private static final int ROLL_END = 1240;
-    private static final int END = 1440;
-    private static final int TEASER_TICK = END + 20;
+    private static final int END = RiftFinaleService.OUTRO_TICKS;
+    // The existing teaser includes its own quiet lead-in. Start it at the
+    // beginning of the exit rather than adding another second of silence.
+    private static final int TEASER_TICK = END;
 
     private record CreditEntry(String name, String description) {}
     private record CreditGroup(String title, CreditEntry[] entries) {}
@@ -146,15 +148,31 @@ public final class RiftCreditsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (elapsed < 0 || elapsed >= END) {
-            graphics.fill(0, 0, width, height, 0xFF000000);
+        float time = elapsed + Math.max(0F, Math.min(1F, partialTick));
+        RiftUiStyle.background(graphics, width, height);
+
+        if (time < 0F) {
+            // Already moving through the void while the jump audio plays.
+            // The last 18 ticks blend into the same background as the title.
+            float strength = 0.10F + 0.90F * RiftUiStyle.smooth(-time / 18F);
+            RiftPassageEffect.draw(graphics, width, height, time, strength, 0F);
             return;
         }
-        RiftUiStyle.background(graphics, width, height);
-        float time = elapsed + Math.max(0F, Math.min(1F, partialTick));
+        if (time >= END) {
+            float exit = time - END;
+            // The roar's quiet lead-in gives the eye time to follow the
+            // tunnel before it brightens. End on white, never a black hold.
+            float white = RiftUiStyle.smooth((exit - 20F)
+                    / Math.max(1F, RiftFinaleService.EXIT_TICKS - 28F));
+            RiftPassageEffect.draw(graphics, width, height, time, 1F, white);
+            return;
+        }
 
-        // There is exactly ONE page at any instant. The final frames of one
-        // page fade to black before the next page begins; none are superimposed.
+        // Keep the void faint and unobtrusive behind the existing credit
+        // cards. Gradually restore the full passage behind the farewell.
+        float strength = 0.10F + 0.90F * RiftUiStyle.smooth((time - (END - 28F)) / 28F);
+        RiftPassageEffect.draw(graphics, width, height, time, strength, 0F);
+        // Exactly one credit card at a time; the tunnel carries each cut.
         if (time < INTRO_END) {
             opening(graphics, RiftUiStyle.cardOpacity(time, 0, INTRO_END));
         } else if (time < STATS_END) {
@@ -169,7 +187,7 @@ public final class RiftCreditsScreen extends Screen {
             farewell(graphics, RiftUiStyle.cardOpacity(time, ROLL_END, END));
         }
 
-        RiftUiStyle.footer(graphics, font, width, height);
+        if (time < END - 24F) RiftUiStyle.footer(graphics, font, width, height);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
