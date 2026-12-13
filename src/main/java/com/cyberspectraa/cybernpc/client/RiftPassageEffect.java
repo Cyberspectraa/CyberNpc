@@ -7,22 +7,22 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * A Minecraft pixel-art dimensional passage. The animated wall atlas is made
- * from the actual Rift's palette and interior pixels, with warped, connected
- * bands of energy rather than dotted UI circles. The in-world fragment
- * texture and colours are reused here. No custom shader or world entities.
+ * A coarse pixel-art passage, with straight, stepped faces and fractured
+ * bands sampled from the actual in-world Rift texture. Shares its fragment
+ * sprite and colours. No smooth spiral, bloom, shader or world entities.
  */
 final class RiftPassageEffect {
     private static final ResourceLocation WALLS =
             new ResourceLocation("cybernpc", "textures/gui/rift_passage.png");
     private static final ResourceLocation EXIT =
             new ResourceLocation("cybernpc", "textures/gui/rift_exit.png");
-    private static final int FRAME = 128;
-    private static final int COLUMNS = 8;
-    private static final int FRAMES = 32;
+    private static final int FRAME = 64;
+    private static final int COLUMNS = 6;
+    private static final int FRAMES = 24;
+    private static final int EXIT_SIZE = 32;
     private static final int ATLAS_WIDTH = FRAME * COLUMNS;
     private static final int ATLAS_HEIGHT = FRAME * (FRAMES / COLUMNS);
-    private static final int MOTES = 28;
+    private static final int MOTES = 36;
 
     private RiftPassageEffect() {}
 
@@ -30,7 +30,9 @@ final class RiftPassageEffect {
         if (w <= 0 || h <= 0) return;
         float intensity = clamp(strength);
         float exit = clamp(white);
-        double t = time + RiftFinaleService.JUMP_TICKS;
+        // One continuous travel clock. Reduce movement during the credit
+        // roll without introducing a jump in phase at either transition.
+        double t = travelTime(time);
         int side = Math.max(w, h);
         int left = (w - side) / 2;
         int top = (h - side) / 2;
@@ -50,15 +52,14 @@ final class RiftPassageEffect {
 
             drawFragments(g, w, h, t, intensity * (1F - exit * 0.75F));
 
-            // Match the icy point already drawn at the distant end of the
-            // tunnel. During the roar it approaches the viewer instead of
-            // abruptly covering the whole scene with a white rectangle.
+            // A crisp, stepped cyan rim around the white opening; it grows
+            // into the viewer's field of view without lens flare or bloom.
             if (exit > 0F) {
                 float approach = RiftUiStyle.smooth(exit);
                 int diameter = Math.max(1, Math.round(side * (0.14F + 3.6F * approach * approach)));
                 g.setColor(1F, 1F, 1F, intensity * RiftUiStyle.smooth(exit * 4F));
                 g.blit(EXIT, (w - diameter) / 2, (h - diameter) / 2,
-                        diameter, diameter, 0F, 0F, 64, 64, 64, 64);
+                        diameter, diameter, 0F, 0F, EXIT_SIZE, EXIT_SIZE, EXIT_SIZE, EXIT_SIZE);
             }
         } finally {
             g.setColor(1F, 1F, 1F, 1F);
@@ -73,6 +74,7 @@ final class RiftPassageEffect {
 
     private static void drawFragments(GuiGraphics g, int w, int h, double t, float intensity) {
         double base = Math.max(w, h);
+        int pixel = Math.max(1, (int)Math.round(base / 128.0));
         for (int i = 0; i < MOTES; i++) {
             // Fixed deterministic trajectories; no per-frame random flashing.
             double depth = 1.0 - fract(i * 0.61803398875 + t * (0.014 + (i % 4) * 0.003));
@@ -83,7 +85,8 @@ final class RiftPassageEffect {
             float fade = (float)(smooth(depth / 0.12) * smooth((1.0 - depth) / 0.20));
             float alpha = intensity * fade * 0.84F;
             if (alpha < 0.015F) continue;
-            int size = Math.max(1, (int)Math.round(base * 0.0034 / (0.14 + depth)));
+            // Whole-pixel particle sizes, like Minecraft's portal flecks.
+            int size = pixel * (depth < 0.16 ? 3 : depth < 0.42 ? 2 : 1);
             int px = (int)Math.round(x - size * 0.5);
             int py = (int)Math.round(y - size * 0.5);
             if (px + size <= 0 || py + size <= 0 || px >= w || py >= h) continue;
@@ -93,6 +96,13 @@ final class RiftPassageEffect {
                     ((color >> 8) & 255) / 255F, (color & 255) / 255F, alpha);
             g.blit(RiftVisualStyle.FRAGMENT, px, py, size, size, 0F, 0F, 1, 1, 1, 1);
         }
+    }
+
+    private static double travelTime(float time) {
+        if (time <= 0F) return time + RiftFinaleService.JUMP_TICKS;
+        double outro = RiftFinaleService.OUTRO_TICKS;
+        double creditsTravel = Math.min(time, outro) * 0.35;
+        return RiftFinaleService.JUMP_TICKS + creditsTravel + Math.max(0.0, time - outro);
     }
 
     private static float clamp(float v) { return Math.max(0F, Math.min(1F, v)); }
