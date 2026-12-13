@@ -2,6 +2,7 @@ package com.cyberspectraa.cybernpc.client;
 
 import com.cyberspectraa.cybernpc.network.RiftCreditsPacket;
 import com.cyberspectraa.cybernpc.registry.ModSounds;
+import com.cyberspectraa.cybernpc.rift.RiftFinaleService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,7 +14,7 @@ import net.minecraft.network.chat.Component;
  * steady scrolling credit roll. No overlapping cards, moving backgrounds,
  * synthetic glows, font animations or interpolated text scaling.
  *
- * The dedicated server still controls all 78 seconds of the finale, player
+ * The dedicated server controls the jump transition and 78-second finale, player
  * invisibility, the saved departure and the final disconnect.
  */
 public final class RiftCreditsScreen extends Screen {
@@ -52,15 +53,19 @@ public final class RiftCreditsScreen extends Screen {
                     new CreditEntry("AtlasAudio", "Outro soundtrack via Pixabay")
             }),
             new CreditGroup("SOUND EFFECTS", new CreditEntry[]{
-                    new CreditEntry("couchHero (Freesound)", "Portal_Idle - Pixabay")
+                    new CreditEntry("couchHero (Freesound)", "Portal_Idle - Pixabay"),
+                    new CreditEntry("DRAGON-STUDIO", "Sci-fi Portal Jump 05 - Pixabay")
             })
     };
 
     private final RiftCreditsPacket summary;
     private SimpleSoundInstance backgroundMusic;
+    private SimpleSoundInstance jumpSound;
+    private boolean jumpPlayed;
+    private boolean musicStarted;
     private SimpleSoundInstance teaserSound;
     private boolean teaserPlayed;
-    private int elapsed;
+    private int elapsed = -RiftFinaleService.JUMP_TICKS;
 
     private RiftCreditsScreen(RiftCreditsPacket summary) {
         super(Component.literal("Fractured Island - Credits"));
@@ -83,16 +88,33 @@ public final class RiftCreditsScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        if (backgroundMusic == null && elapsed < END) {
+        if (!jumpPlayed && elapsed < 0) {
+            jumpPlayed = true;
             Minecraft client = Minecraft.getInstance();
             client.getMusicManager().stopPlaying();
-            backgroundMusic = SimpleSoundInstance.forMusic(ModSounds.RIFT_OUTRO_MUSIC.get());
-            client.getSoundManager().play(backgroundMusic);
+            jumpSound = SimpleSoundInstance.forUI(ModSounds.RIFT_JUMP.get(), 1.0F, 0.9F);
+            client.getSoundManager().play(jumpSound);
         }
+    }
+
+    private void startMusic(Minecraft client) {
+        if (musicStarted) return;
+        musicStarted = true;
+        if (jumpSound != null) {
+            client.getSoundManager().stop(jumpSound);
+            jumpSound = null;
+        }
+        client.getMusicManager().stopPlaying();
+        backgroundMusic = SimpleSoundInstance.forMusic(ModSounds.RIFT_OUTRO_MUSIC.get());
+        client.getSoundManager().play(backgroundMusic);
     }
 
     @Override
     public void removed() {
+        if (jumpSound != null) {
+            Minecraft.getInstance().getSoundManager().stop(jumpSound);
+            jumpSound = null;
+        }
         if (backgroundMusic != null) {
             Minecraft.getInstance().getSoundManager().stop(backgroundMusic);
             backgroundMusic = null;
@@ -108,6 +130,8 @@ public final class RiftCreditsScreen extends Screen {
     public void tick() {
         elapsed++;
         Minecraft client = Minecraft.getInstance();
+        if (elapsed < 0) return;
+        if (elapsed < END && !musicStarted) startMusic(client);
         if (elapsed >= END && backgroundMusic != null) {
             client.getSoundManager().stop(backgroundMusic);
             backgroundMusic = null;
@@ -122,7 +146,7 @@ public final class RiftCreditsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (elapsed >= END) {
+        if (elapsed < 0 || elapsed >= END) {
             graphics.fill(0, 0, width, height, 0xFF000000);
             return;
         }

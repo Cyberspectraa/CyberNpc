@@ -82,6 +82,9 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> RIFT_IDLE =
             registerDialogueVoice("rift_idle");
 
+    public static final RegistryObject<SoundEvent> RIFT_JUMP =
+            registerDialogueVoice("rift_jump");
+
     public static final RegistryObject<SoundEvent> RIFT_TEASER =
             registerDialogueVoice("rift_teaser");
 

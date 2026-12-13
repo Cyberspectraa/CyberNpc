@@ -45,7 +45,9 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = CyberNpc.MOD_ID)
 public final class RiftFinaleService {
-    public static final int CREDITS_TICKS = 78 * 20;
+    // 3.504 seconds of portal audio, with a short quiet tail before music.
+    public static final int JUMP_TICKS = 76;
+    public static final int CREDITS_TICKS = JUMP_TICKS + 78 * 20;
     // The decision is made in a non-pausing GUI. Give players time to read.
     private static final int PROMPT_TICKS = 90 * 20;
     private static final String DATA = "CyberNpcRiftDeparture";

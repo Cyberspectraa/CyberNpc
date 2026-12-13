@@ -246,5 +246,12 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "rift_jump": {
+    "sounds": [
+      {
+        "name": "cybernpc:rift/portal_jump"
+      }
+    ]
   }
 }
