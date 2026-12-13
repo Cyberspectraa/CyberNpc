@@ -93,7 +93,7 @@ public final class NpcRiftDeparture {
     }
     public static boolean touch(CyberNpcEntity npc, BlockPos touched) {
         if (!(npc.level() instanceof ServerLevel level) || !armed(npc, level.getServer())
-                || !eligible(npc) || lower(level, touched) == null) return false;
+                || !eligible(npc)) return false;
         BlockPos anchor = lower(level, touched);
         if (anchor == null || !RiftGeometry.intersects(level, anchor, npc.getBoundingBox())) return false;
         String id = npc.getStoryNpcId();

@@ -19,6 +19,8 @@ public final class IslandRiftRenderer implements BlockEntityRenderer<RiftBlockEn
     private static final ResourceLocation TEXTURE =
             new ResourceLocation("cybernpc", "textures/block/rift_grand.png");
     private static final int FRAMES = 8;
+    private static final ResourceLocation PIXEL =
+            new ResourceLocation("cybernpc", "textures/block/rift_fragment.png");
 
     public IslandRiftRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -56,7 +58,32 @@ public final class IslandRiftRenderer implements BlockEntityRenderer<RiftBlockEn
         quad(pose, out, 0.56F, v0, v1, 145, 135, 190);
         pose.popPose();
         quad(pose, out, RiftGeometry.WIDTH, v0, v1, 255, 255, 255);
+        drawFragments(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PIXEL)),
+                (tick % 2400L) + partialTick);
         pose.popPose();
+    }
+
+    /** A fixed, small budget of drifting pixel fragments, all purely cosmetic. */
+    private static void drawFragments(PoseStack pose, VertexConsumer out, float time) {
+        for (int i = 0; i < 16; i++) {
+            double phase = time * 0.031 + i * 2.399963;
+            double lift = ((time * 0.009 + i * 0.618034) % 1.0);
+            double y = 0.15 + lift * 3.7;
+            double radius = 0.75 + 0.60 * Math.sin(Math.PI * lift);
+            float size = (float)(0.035 + 0.045 * (0.5 + 0.5 * Math.sin(phase * 1.7)));
+            int r = i % 3 == 0 ? 83 : (i % 3 == 1 ? 154 : 206);
+            int g = i % 3 == 0 ? 214 : (i % 3 == 1 ? 72 : 106);
+            int b = 255;
+            pose.pushPose();
+            pose.translate(Math.cos(phase) * radius, y, Math.sin(phase) * 0.48);
+            pose.mulPose(Axis.YP.rotationDegrees((float)(phase * 57.2958)));
+            pose.mulPose(Axis.ZP.rotationDegrees((float)(phase * 22)));
+            vertex(pose,out,-size,-size,0,0,1,r,g,b);
+            vertex(pose,out,size,-size,0,1,1,r,g,b);
+            vertex(pose,out,size,size,0,1,0,r,g,b);
+            vertex(pose,out,-size,size,0,0,0,r,g,b);
+            pose.popPose();
+        }
     }
 
     private static void quad(PoseStack pose, VertexConsumer out, float width,
