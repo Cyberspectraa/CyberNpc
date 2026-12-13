@@ -6,3 +6,5 @@
 - Test nearby/far movement, multiple Rifts, sound settings, chunk unload, rejoining and the finale. No local Forge compilation or in-game audio test was performed here.
 
 - The passage fades to a subdued moving violet backdrop under credits, then returns behind the farewell. Teaser begins when the 72-second credits finish, with its original audio lead-in. A gradual white-out fills the final six seconds instead of a black hold. Total server-controlled duration remains 81.8 seconds. No destination dimension or new lore is revealed.
+
+- 0.45.31: Replaces dotted rings with a 32-frame, 128-pixel-square animated passage atlas made from the existing Rift palette and core pixels. Shared Rift fragment texture and colours, pixel-art distant light and an expanding arrival light during the roar. Screen-space only; no new shader, particle system, or world entities. Existing 81.8-second timing and audio are unchanged. In-game visual and Forge compilation testing required.
