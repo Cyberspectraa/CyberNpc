@@ -4,7 +4,6 @@ import com.cyberspectraa.cybernpc.dialogue.DialogueView;
 import com.cyberspectraa.cybernpc.network.CyberNpcNetwork;
 import com.cyberspectraa.cybernpc.network.DialogueChoicePacket;
 import com.cyberspectraa.cybernpc.network.DialogueClosePacket;
-import com.cyberspectraa.cybernpc.network.IntroControlPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -48,6 +47,8 @@ public final class NpcDialogueScreen extends Screen {
     private long screenStarted = System.currentTimeMillis();
     private long speakerChanged = screenStarted;
     private boolean waitingForServer;
+    private boolean authorisedTransition;
+    private long lastRecoveryRequest;
     private int messageLength;
     // The original split design uses this same speaker/typewriter state
     // for both the NPC and the player's reply.
@@ -77,6 +78,7 @@ public final class NpcDialogueScreen extends Screen {
             current.queuedNpcReply = view;
             return;
         }
+        if (minecraft.screen instanceof NpcDialogueScreen current) current.authorisedTransition = true;
         minecraft.setScreen(new NpcDialogueScreen(view));
     }
 
@@ -164,6 +166,7 @@ public final class NpcDialogueScreen extends Screen {
         if (queuedNpcReply == null) return;
         DialogueView next = queuedNpcReply;
         queuedNpcReply = null;
+        authorisedTransition = true;
         Minecraft.getInstance().setScreen(new NpcDialogueScreen(next));
     }
 
@@ -195,13 +198,13 @@ public final class NpcDialogueScreen extends Screen {
         if (waitingForServer || index < 0 || index >= view.options().size()) return;
         DialogueView.Option choice = view.options().get(index);
         if ("leave".equals(choice.id())
-                || "intro_finish".equals(choice.id())
-                || "intro_skip".equals(choice.id())) {
+                || "intro_finish".equals(choice.id())) {
             CyberNpcNetwork.CHANNEL.sendToServer(
                     new DialogueChoicePacket(view.entityId(), choice.id()));
             // Farewell/Finish is already a server-authoritative action.
             // Closing locally without a second Close packet avoids a race
             // that could regenerate the conversation after Farewell.
+            authorisedTransition = true;
             Minecraft.getInstance().setScreen(null);
             return;
         }
@@ -355,6 +358,10 @@ public final class NpcDialogueScreen extends Screen {
                         ry + 29, TEXT, false);
                 continuationButton.setMessage(Component.literal("Close"));
             }
+            if (isIntro()) {
+                continuationButton.visible = queuedNpcReply != null
+                        && messageLength >= pendingReply.length();
+            }
             for (Button button : replyButtons) button.visible = false;
             previousPageButton.visible = false;
             nextPageButton.visible = false;
@@ -475,6 +482,11 @@ public final class NpcDialogueScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (isIntro() && waitingForServer && queuedNpcReply == null
+                && System.currentTimeMillis() - Math.max(speakerChanged, lastRecoveryRequest) > RESPONSE_TIMEOUT_MS) {
+            lastRecoveryRequest = System.currentTimeMillis();
+            CyberNpcNetwork.CHANNEL.sendToServer(new DialogueClosePacket(view.entityId()));
+        }
         if (!waitingForServer && view.options().size() == 1
                 && "Leave them alone.".equals(view.options().get(0).label())
                 && System.currentTimeMillis() - screenStarted > 1600L) {
@@ -540,23 +552,30 @@ public final class NpcDialogueScreen extends Screen {
     }
 
     private boolean isIntro() {
-        return view.options().stream().anyMatch(o -> o.id().equals("intro_skip"));
+        return view.options().stream().anyMatch(o -> o.id().startsWith("intro_"));
     }
 
     @Override
     public void removed() {
         DialogueVoiceBlips.stopActive();
+        if (isIntro() && !authorisedTransition && minecraft != null
+                && minecraft.player != null && minecraft.getConnection() != null) {
+            CyberNpcNetwork.CHANNEL.sendToServer(new DialogueClosePacket(view.entityId()));
+        }
         super.removed();
     }
 
     @Override
     public void onClose() {
+        if (isIntro()) return;
         // End the server's look-at lock even when Escape is used rather
         // than a dedicated Farewell choice.
         CyberNpcNetwork.CHANNEL.sendToServer(new DialogueClosePacket(view.entityId()));
-        if (isIntro()) CyberNpcNetwork.CHANNEL.sendToServer(new IntroControlPacket(true));
         super.onClose();
     }
+
+    @Override
+    public boolean shouldCloseOnEsc() { return !isIntro(); }
 
     @Override
     public boolean isPauseScreen() { return false; }

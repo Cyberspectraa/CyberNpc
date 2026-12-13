@@ -56,6 +56,10 @@ public final class NpcDialogueController {
     /** Used for explicit Close, Escape and leaving a conversation. */
     public static void close(ServerPlayer player, int npcId) {
         if (player == null) return;
+        if (CyberIntroService.isGreeting(player)) {
+            recoverIntro(player);
+            return;
+        }
         Session session = SESSIONS.get(player.getUUID());
         if (session == null) return;
         Entity target = player.level().getEntity(npcId);
@@ -81,7 +85,7 @@ public final class NpcDialogueController {
         Session session = SESSIONS.get(playerId);
         if (player == null || session == null
                 || !npc.getUUID().equals(session.npcUuid())
-                || level.getGameTime() > session.expiresAt()
+                || (!session.page().startsWith("intro_") && level.getGameTime() > session.expiresAt())
                 || !valid(player, npc)) {
             FACING.remove(npc.getUUID(), playerId);
             return;
@@ -106,6 +110,10 @@ public final class NpcDialogueController {
      * without advancing quests or awarding relationship points.
      */
     private static void recover(ServerPlayer player, int npcId) {
+        if (CyberIntroService.isGreeting(player)) {
+            recoverIntro(player);
+            return;
+        }
         Entity candidate = player.level().getEntity(npcId);
         if (candidate instanceof CyberNpcEntity npc
                 && valid(player, npc) && canInteract(npc)) {
@@ -139,6 +147,10 @@ public final class NpcDialogueController {
     }
 
     public static void open(ServerPlayer player, CyberNpcEntity npc) {
+        if (CyberIntroService.isGreeting(player)) {
+            recoverIntro(player);
+            return;
+        }
         if (!valid(player, npc) || !canInteract(npc)) return;
         clearSession(player);
         if (NpcShopService.isShopkeeper(npc)) {
@@ -156,32 +168,49 @@ public final class NpcDialogueController {
                 : (pope(npc) ? popeGreeting() : guildGreeting(player)));
     }
 
-    public static void openIntro(ServerPlayer player, CyberNpcEntity npc) {
-        if (!CyberIntroService.isGreeting(player) || !valid(player, npc)) return;
+    public static boolean openIntro(ServerPlayer player, CyberNpcEntity npc) {
+        if (!CyberIntroService.isGreeting(player) || !valid(player, npc) || !pope(npc)) return false;
         // Restore normal first-person gameplay looking toward the Pope.
         // ServerPlayer.lookAt synchronises the orientation to the client;
         // it does not move the player's spawn position or camera entity.
         player.lookAt(EntityAnchorArgument.Anchor.EYES,
                 npc, EntityAnchorArgument.Anchor.EYES);
+        Session previous = SESSIONS.get(player.getUUID());
+        String page = previous != null && previous.page().startsWith("intro_")
+                ? previous.page() : "intro_0";
         clearSession(player);
-        String page = "intro_0";
         SESSIONS.put(player.getUUID(),
             new Session(npc.getUUID(), page, player.level().getGameTime() + SESSION_LIFETIME));
         npc.getLookControl().setLookAt(player, 25.0F, 25.0F);
         send(player, npc, page, "", popeIntroLine(player, page));
+        return true;
+    }
+
+    public static boolean hasLiveIntro(ServerPlayer player) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || !session.page().startsWith("intro_")) return false;
+        Entity target = player.serverLevel().getEntity(session.npcUuid());
+        return target instanceof CyberNpcEntity npc && pope(npc) && valid(player, npc);
+    }
+
+    private static void recoverIntro(ServerPlayer player) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session != null && session.page().startsWith("intro_")
+                && player.serverLevel().getEntity(session.npcUuid()) instanceof CyberNpcEntity npc
+                && openIntro(player, npc)) return;
+        CyberIntroService.retryGreeting(player);
     }
 
     public static void choose(ServerPlayer player, int npcId, String action) {
         Session session = SESSIONS.get(player.getUUID());
-        if (session == null || player.level().getGameTime() > session.expiresAt()) {
-            clearSession(player);
-            // A late Farewell/Skip packet must never reopen a conversation
-            // that the client already closed.
-            if ("leave".equals(action)) return;
-            if ("intro_skip".equals(action) || "intro_finish".equals(action)) {
-                if (CyberIntroService.isGreeting(player)) CyberIntroService.finish(player);
+        if (session == null || (!session.page().startsWith("intro_")
+                && player.level().getGameTime() > session.expiresAt())) {
+            if (CyberIntroService.isGreeting(player)) {
+                recoverIntro(player);
                 return;
             }
+            clearSession(player);
+            if ("leave".equals(action) || action.startsWith("intro_")) return;
             recover(player, npcId);
             return;
         }
@@ -189,7 +218,7 @@ public final class NpcDialogueController {
         Entity target = player.level().getEntity(npcId);
         if (!(target instanceof CyberNpcEntity npc)
                 || !npc.getUUID().equals(session.npcUuid()) || !valid(player, npc)) {
-            clearSession(player);
+            if (!CyberIntroService.isGreeting(player)) clearSession(player);
             recover(player, npcId);
             return;
         }
@@ -210,7 +239,7 @@ public final class NpcDialogueController {
                 recover(player, npcId);
                 return;
             }
-            if ("intro_skip".equals(action) || "intro_finish".equals(action)) {
+            if ("intro_finish".equals(action) && "intro_7".equals(session.page())) {
                 clearSession(player);
                 CyberIntroService.finish(player);
                 return;
@@ -465,7 +494,6 @@ public final class NpcDialogueController {
                 default -> "Thank you. I'll be careful.";
             };
             options.add(option(next, label));
-            options.add(option("intro_skip", "Skip introduction"));
             return List.copyOf(options);
         }
         if (pope(npc) && "pope_arrival".equals(page)) {

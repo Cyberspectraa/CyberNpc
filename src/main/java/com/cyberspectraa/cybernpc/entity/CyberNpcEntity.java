@@ -1459,6 +1459,10 @@ public class CyberNpcEntity extends PathfinderMob {
         return "[" + "█".repeat(filled) + "░".repeat(10 - filled) + "] " + getHunger() + "/" + MAX_HUNGER;
     }
 
+    private boolean immuneToZombification() {
+        return "slime".equals(getPersistentData().getCompound("CyberRacesWildNpc").getString("Race"));
+    }
+
     public boolean isZombifying() {
         return hasEffect(ModEffects.ZOMBIFICATION.get());
     }
@@ -2741,7 +2745,9 @@ public class CyberNpcEntity extends PathfinderMob {
     public void tick() {
         if (!level().isClientSide && isAlive() && isZombifying()) {
             MobEffectInstance infection = getEffect(ModEffects.ZOMBIFICATION.get());
-            if (infection != null && infection.getDuration() <= 1) {
+            if (immuneToZombification()) {
+                removeEffect(ModEffects.ZOMBIFICATION.get());
+            } else if (infection != null && infection.getDuration() <= 1) {
                 completeZombification();
                 return;
             }
@@ -7358,6 +7364,7 @@ public class CyberNpcEntity extends PathfinderMob {
         vocalizations.hurt(amount);
 
         if (source.getEntity() instanceof Zombie zombie
+                && !immuneToZombification()
                 && !isZombifying()
                 && getRandom().nextFloat() < ZOMBIFICATION_ON_HIT_CHANCE) {
             addEffect(new MobEffectInstance(
@@ -7645,6 +7652,10 @@ public class CyberNpcEntity extends PathfinderMob {
     }
 
     public void completeZombification() {
+        if (immuneToZombification()) {
+            if (!level().isClientSide) removeEffect(ModEffects.ZOMBIFICATION.get());
+            return;
+        }
         if (zombieConversionStarted
                 || level().isClientSide
                 || !isAlive()
@@ -7869,6 +7880,7 @@ public class CyberNpcEntity extends PathfinderMob {
         boolean specialServiceNpc = isSpecialServiceNpc();
 
         boolean convertFromZombieKill = !specialServiceNpc
+                && !immuneToZombification()
                 && !level().isClientSide
                 && source.getEntity() instanceof Zombie
                 && getRandom().nextFloat() < ZOMBIE_KILL_CONVERSION_CHANCE;

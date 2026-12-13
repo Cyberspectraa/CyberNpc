@@ -313,18 +313,19 @@ public final class CyberIntroService {
         }
         if (session.stage == Stage.GREETING) {
             ensurePopeReady(server);
+            if (active.equals(dialogueOpen) && now % 20 == 0
+                    && !NpcDialogueController.hasLiveIntro(player)) dialogueOpen = null;
             if (!active.equals(dialogueOpen)) {
                 CyberNpcEntity pope = getPope(server);
                 if (pope != null && pope.level() == player.level()
                         && pope.distanceToSqr(player) <= 23D) {
-                    NpcDialogueController.openIntro(player, pope);
-                    dialogueOpen = active;
+                    if (NpcDialogueController.openIntro(player, pope)) dialogueOpen = active;
                 } else if (now - session.stageTick >= POPE_TIMEOUT_TICKS) {
                     if (pope != null && pope.level() == player.level()) {
                         pope.teleportTo(player.getX() + 1.5D, player.getY(),
                                 player.getZ() + 1.5D);
-                        NpcDialogueController.openIntro(player, pope);
-                        dialogueOpen = active;
+                        if (NpcDialogueController.openIntro(player, pope)) dialogueOpen = active;
+                        else finish(player); // Invalid/dead target must not strand the player.
                     } else {
                         finish(player); // Never strand someone without a Pope.
                     }
@@ -446,6 +447,10 @@ public final class CyberIntroService {
         Session session = QUEUE.get(player.getUUID());
         return session != null && session.stage == Stage.GREETING
                 && player.getUUID().equals(active);
+    }
+
+    public static void retryGreeting(ServerPlayer player) {
+        if (isGreeting(player)) dialogueOpen = null;
     }
 
     public static void finish(ServerPlayer player) {
