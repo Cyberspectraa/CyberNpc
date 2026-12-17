@@ -451,7 +451,6 @@ public class CyberNpcEntity extends PathfinderMob {
     private final NpcEnvironmentalReactionBrain environmentBrain;
     private final NpcVocalizationController vocalizations;
     private final NpcServiceBrain serviceBrain;
-    private final NpcBuildingBrain buildingBrain;
     private final NpcFenceAvoidanceBrain fenceAvoidanceBrain;
 
     @Nullable
@@ -469,7 +468,6 @@ public class CyberNpcEntity extends PathfinderMob {
         environmentBrain = new NpcEnvironmentalReactionBrain(this, intentions);
         vocalizations = new NpcVocalizationController(this);
         serviceBrain = new NpcServiceBrain(this);
-        buildingBrain = new NpcBuildingBrain(this);
         fenceAvoidanceBrain = new NpcFenceAvoidanceBrain(this);
 
         getNavigation().setCanFloat(true);
@@ -570,6 +568,7 @@ public class CyberNpcEntity extends PathfinderMob {
         // Wild-NPC hunting or aggression towards players.
         goalSelector.addGoal(2, new MainSevenDefense.DefenseGoal(this));
         goalSelector.addGoal(3, new com.cyberspectraa.cybernpc.rift.RiftEscort.FollowGoal(this));
+        goalSelector.addGoal(4, new NpcRoutineGoal(this));
         goalSelector.addGoal(5, new ConditionalRandomStrollGoal(this, 1.0D, 120));
         goalSelector.addGoal(6, new ConditionalLookAtPlayerGoal(this, 8.0F));
         goalSelector.addGoal(7, new ConditionalRandomLookAroundGoal(this));
@@ -1307,6 +1306,7 @@ public class CyberNpcEntity extends PathfinderMob {
     }
 
     private boolean canUseBuildingDoor(BlockPos pos) {
+        if (com.cyberspectraa.cybernpc.town.NpcRoutineData.eligible(this)) return true;
         if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             return true;
         }
@@ -1316,6 +1316,7 @@ public class CyberNpcEntity extends PathfinderMob {
     }
 
     private boolean isBuildingDestinationAllowed(BlockPos pos) {
+        if (com.cyberspectraa.cybernpc.town.NpcRoutineData.eligible(this)) return true;
         if (!(level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             return true;
         }
@@ -2789,13 +2790,10 @@ public class CyberNpcEntity extends PathfinderMob {
                             .ensureRegistered(this);
                 }
                 if (!com.cyberspectraa.cybernpc.rift.RiftEscort.maintain(this)) {
-                    buildingBrain.tick();
                     serviceBrain.tick();
                 }
                 // Dialogue attention must win over idle/service look goals.
                 NpcDialogueController.tickConversationFacing(this);
-            } else {
-                buildingBrain.release();
             }
             return;
         }
@@ -7872,6 +7870,10 @@ public class CyberNpcEntity extends PathfinderMob {
     public void releasePersistentClaims() {
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             CyberNpcWorldClaims.get(serverLevel).releaseOwner(getUUID());
+            if (com.cyberspectraa.cybernpc.town.NpcRoutineData.eligible(this)) {
+                if (isSleeping()) stopSleeping();
+                com.cyberspectraa.cybernpc.town.NpcRoutineData.get(serverLevel).remove(getUUID());
+            }
         }
 
         serviceBrain.release();
@@ -7948,6 +7950,7 @@ public class CyberNpcEntity extends PathfinderMob {
         if (hand == InteractionHand.MAIN_HAND
                 && (held.is(ModItems.TOWN_REGISTER.get())
                     || held.is(ModItems.SPECIAL_NPC_REMOVAL_STICK.get())
+                    || held.is(ModItems.HOME_ASSIGNMENT_TOOL.get())
                     || held.is(ModItems.RIFT_DEPARTURE_LEDGER.get()))) {
             return held.interactLivingEntity(player, this, hand);
         }
@@ -8420,7 +8423,6 @@ public class CyberNpcEntity extends PathfinderMob {
         public boolean canUse() {
             return !npc.isCombatActive()
                     && !npc.isBusyWithNeeds()
-                    && !npc.buildingBrain.isBusy()
                     && npc.canWander()
                     && super.canUse();
         }
@@ -8429,7 +8431,6 @@ public class CyberNpcEntity extends PathfinderMob {
         public boolean canContinueToUse() {
             return !npc.isCombatActive()
                     && !npc.isBusyWithNeeds()
-                    && !npc.buildingBrain.isBusy()
                     && npc.canWander()
                     && super.canContinueToUse();
         }

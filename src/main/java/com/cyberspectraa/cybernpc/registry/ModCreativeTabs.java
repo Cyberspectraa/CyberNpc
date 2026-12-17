@@ -56,6 +56,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GUILD_MARKER.get());
                         output.accept(ModItems.SPECIAL_NPC_REMOVAL_STICK.get());
                         if (parameters.hasPermissions()) {
+                            output.accept(ModItems.HOME_ASSIGNMENT_TOOL.get());
                             output.accept(ModItems.ISLAND_RIFT.get());
                             output.accept(ModItems.RIFT_DEPARTURE_LEDGER.get());
                         }

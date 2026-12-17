@@ -50,7 +50,7 @@ public final class CyberLifeConfig {
         SPAWN_RADIUS = b.comment("Protected radius around Overworld spawn, in blocks.").defineInRange("world_spawn_radius", 192, 16, 512);
         ARRIVAL_RADIUS = b.comment("Protected radius around the intro arrival.").defineInRange("intro_arrival_radius", 192, 16, 512);
         TOWN_MARGIN = b.comment("Extra protection around the spawn_town landmark.").defineInRange("spawn_town_margin", 64, 0, 256);
-        TOWN_EDGE = b.comment("Show the cyan spawn-town boundary particles.").define("show_boundary_particles", true);
+        TOWN_EDGE = b.comment("Show the cyan spawn-town boundary particles only to operators holding a Town Register.").define("show_boundary_particles", true);
         b.pop();
         b.push("shops");
         DAILY_STOCK = b.comment("Add rotating safe goods to shopkeepers; manual offers are unaffected.").define("automatic_daily_stock", true);

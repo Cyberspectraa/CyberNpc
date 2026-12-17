@@ -205,6 +205,7 @@ final class WildNpcSleepBrain {
             return false;
         }
 
+        if (com.cyberspectraa.cybernpc.town.NpcRoutineData.get(level).claimedByOther(level, bedHead, npc.getUUID())) return true;
         AABB searchBox = new AABB(bedHead).inflate(BED_SEARCH_RADIUS * 2.0D, 16.0D, BED_SEARCH_RADIUS * 2.0D);
         List<CyberNpcEntity> nearbyNpcs = level.getEntitiesOfClass(
                 CyberNpcEntity.class,

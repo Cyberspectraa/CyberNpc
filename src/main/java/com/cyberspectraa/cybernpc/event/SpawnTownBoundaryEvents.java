@@ -41,7 +41,9 @@ public final class SpawnTownBoundaryEvents {
         List<Zone> zones = TownWildSpawnProtection.spawnTownZones(level);
         if (zones.isEmpty()) return;
         for (ServerPlayer player : level.players()) {
-            if (!player.isAlive()) continue;
+            if (!player.isAlive() || !player.hasPermissions(2)
+                    || !(player.getMainHandItem().is(com.cyberspectraa.cybernpc.registry.ModItems.TOWN_REGISTER.get())
+                         || player.getOffhandItem().is(com.cyberspectraa.cybernpc.registry.ModItems.TOWN_REGISTER.get()))) continue;
             double px = player.getX(), pz = player.getZ();
             // Union signed distance: omit seams where spawn, arrival and town overlap.
             if (Math.abs(distance(zones, px, pz)) > RANGE + 3) continue;
