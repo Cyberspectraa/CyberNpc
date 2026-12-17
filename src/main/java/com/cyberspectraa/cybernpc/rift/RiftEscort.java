@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.rift;
 
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+
 import com.cyberspectraa.cybernpc.dialogue.NpcDialogueController;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
 import com.cyberspectraa.cybernpc.CyberNpc;
@@ -46,10 +48,11 @@ public final class RiftEscort {
     public static boolean friends(CyberNpcEntity npc, ServerPlayer player) {
         var saved = player.getPersistentData().getCompound("CyberNpcTownCharacters")
                 .getCompound(npc.getStoryNpcId());
-        return saved.getInt("Trust") >= 2 && saved.getInt("Affection") >= 1;
+        return saved.getInt("Trust") >= CyberLifeConfig.ESCORT_TRUST.get()
+                && saved.getInt("Affection") >= CyberLifeConfig.ESCORT_AFFECTION.get();
     }
     public static boolean canStart(CyberNpcEntity npc, ServerPlayer player) {
-        return !active(npc) && NpcRiftDeparture.eligible(npc) && friends(npc, player)
+        return CyberLifeConfig.RIFT_ESCORTS.get() && !active(npc) && NpcRiftDeparture.eligible(npc) && friends(npc, player)
                 && player.isAlive() && !player.isSpectator() && npc.level() == player.level();
     }
     public static boolean start(CyberNpcEntity npc, ServerPlayer player) {
@@ -79,7 +82,7 @@ public final class RiftEscort {
         Escort e = ESCORTS.get(npc.getUUID());
         if (e == null) return false;
         ServerPlayer p = leader(npc, e);
-        if (p == null || !p.isAlive() || p.isSpectator() || p.level() != npc.level()
+        if (!CyberLifeConfig.RIFT_ESCORTS.get() || p == null || !p.isAlive() || p.isSpectator() || p.level() != npc.level()
                 || !NpcRiftDeparture.eligible(npc) || !friends(npc, p)
                 || (e.target == null && npc.distanceToSqr(p) > MAX_FOLLOW_SQ)) {
             stop(npc);

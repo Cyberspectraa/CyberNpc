@@ -2,8 +2,7 @@ package com.cyberspectraa.cybernpc;
 
 import com.cyberspectraa.cybernpc.command.CyberNpcCommands;
 import com.cyberspectraa.cybernpc.command.DiscordMailCommands;
-import com.cyberspectraa.cybernpc.client.PlayerHudConfig;
-import com.cyberspectraa.cybernpc.client.DialogueVoiceConfig;
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
 import com.cyberspectraa.cybernpc.network.CyberNpcNetwork;
 import com.cyberspectraa.cybernpc.registry.ModBlocks;
 import com.cyberspectraa.cybernpc.registry.ModBlockEntities;
@@ -34,10 +33,9 @@ public final class CyberNpc {
         ModSounds.SOUND_EVENTS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         CyberNpcNetwork.register();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT,
-                PlayerHudConfig.SPEC, "cybernpc-hud-client.toml");
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT,
-                DialogueVoiceConfig.SPEC, "cybernpc-dialogue-client.toml");
+        CyberLifeConfig.migrateLegacy();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON,
+                CyberLifeConfig.SPEC, CyberLifeConfig.FILE_NAME);
 
         MinecraftForge.EVENT_BUS.addListener(CyberNpcCommands::register);
         MinecraftForge.EVENT_BUS.addListener(DiscordMailCommands::register);

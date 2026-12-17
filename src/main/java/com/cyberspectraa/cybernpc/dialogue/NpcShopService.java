@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.dialogue;
 
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+
 import com.cyberspectraa.cybernpc.CyberNpc;
 import com.cyberspectraa.cybernpc.economy.CurrencyValue;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
@@ -62,8 +64,6 @@ public final class NpcShopService {
     private record Session(UUID merchant, long expiresAt, List<Offer> buy, List<Offer> sell) {}
     private record DailyGood(Item item, int bundle, long price) {}
     private static final String DAILY = "CyberNpcDailyStock";
-    private static final int DAILY_OFFERS = 6;
-    private static final int DAILY_BUNDLES = 8;
     private static final List<DailyGood> SAFE_GOODS = List.of(
             new DailyGood(Items.BREAD, 4, 5), new DailyGood(Items.APPLE, 4, 5),
             new DailyGood(Items.CARROT, 4, 4), new DailyGood(Items.POTATO, 4, 4),
@@ -119,18 +119,18 @@ public final class NpcShopService {
 
     private static List<Offer> offers(CyberNpcEntity npc, boolean selling) {
         List<Offer> result = manualOffers(npc, selling);
-        if (selling || result.size() >= MAX_OFFERS) return result;
+        if (selling || !CyberLifeConfig.DAILY_STOCK.get() || result.size() >= MAX_OFFERS) return result;
         List<Offer> manualSell = manualOffers(npc, true);
         CompoundTag state = dailyState(npc);
         int size = SAFE_GOODS.size();
         int start = Math.floorMod((long) npc.getUUID().hashCode() + state.getLong("Day"), size);
-        for (int i = 0; i < DAILY_OFFERS && result.size() < MAX_OFFERS; i++) {
+        for (int i = 0; i < CyberLifeConfig.DAILY_OFFERS.get() && result.size() < MAX_OFFERS; i++) {
             int slot = (start + i) % size;
             DailyGood good = SAFE_GOODS.get(slot);
             // Do not compete with manual offers or create direct buy/sell loops.
             if (result.stream().anyMatch(o -> o.sample().is(good.item()))
                     || manualSell.stream().anyMatch(o -> o.sample().is(good.item()))) continue;
-            if (state.getInt("Sold" + slot) >= DAILY_BUNDLES) continue;
+            if (state.getInt("Sold" + slot) >= CyberLifeConfig.DAILY_BUNDLES.get()) continue;
             result.add(new Offer(new ItemStack(good.item()), good.bundle(), good.price(), slot));
         }
         return result;

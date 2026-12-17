@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.event;
 
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+
 import com.cyberspectraa.cybernpc.CyberNpc;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
 import com.cyberspectraa.cybernpc.entity.NpcType;
@@ -41,7 +43,6 @@ public final class WildNpcSpawnRecoveryEvents {
     // A bounded encounter opportunity every 30 seconds per dimension.
     // Local caps prevent expeditions from overwhelming populated worlds.
     private static final long SPAWN_INTERVAL_TICKS = 600L;
-    private static final int LOCAL_WILD_CAP = 12;
     private static final int LOCAL_SCAN_RADIUS = 96;
     private static final int MIN_PLAYER_DISTANCE = 36;
     private static final int MAX_PLAYER_DISTANCE = 88;
@@ -53,7 +54,8 @@ public final class WildNpcSpawnRecoveryEvents {
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END
+        if (!CyberLifeConfig.WILD_SPAWNS.get() || !CyberLifeConfig.WILD_SUPPLEMENTAL.get()
+                || event.phase != TickEvent.Phase.END
                 || !(event.level instanceof ServerLevel level)
                 || (level.dimension() != Level.OVERWORLD
                     && level.dimension() != Level.NETHER)
@@ -79,13 +81,13 @@ public final class WildNpcSpawnRecoveryEvents {
             AABB local = player.getBoundingBox().inflate(LOCAL_SCAN_RADIUS);
             long existing = level.getEntitiesOfClass(CyberNpcEntity.class, local,
                     npc -> npc.isAlive() && npc.getNpcType() == NpcType.WILD).size();
-            if (existing >= LOCAL_WILD_CAP) continue;
+            if (existing >= CyberLifeConfig.WILD_LOCAL_CAP.get()) continue;
 
             // Keep the Nether's smaller 2-3 member packs, even for
             // supplemental encounters; Overworld packs stay at 2-4.
             int size = Math.min(2 + level.random.nextInt(
                     level.dimension() == Level.NETHER ? 2 : 3),
-                    LOCAL_WILD_CAP - (int) existing);
+                    CyberLifeConfig.WILD_LOCAL_CAP.get() - (int) existing);
             if (size < 2) continue;
 
             BlockPos site = findSite(level, player);

@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.client;
 
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+
 import com.cyberspectraa.cybernpc.CyberNpc;
 import com.cyberspectraa.cybernpc.registry.ModSounds;
 import com.cyberspectraa.cybernpc.rift.RiftBlockEntity;
@@ -52,6 +54,7 @@ public final class RiftAmbientSounds {
             ticks = 0;
         }
         if (level == null || client.player == null || client.screen instanceof RiftCreditsScreen
+                || CyberLifeConfig.RIFT_IDLE_VOLUME.get() <= 0D
                 || client.options.getSoundSourceVolume(SoundSource.BLOCKS) <= 0F
                 || client.options.getSoundSourceVolume(SoundSource.MASTER) <= 0F) {
             if (!LOOPS.isEmpty()) stopAll();
@@ -109,7 +112,7 @@ public final class RiftAmbientSounds {
             this.z = pos.getZ() + 0.5;
             this.looping = true;
             this.delay = 0;
-            this.volume = 0.60F;
+            this.volume = CyberLifeConfig.RIFT_IDLE_VOLUME.get().floatValue();
             this.pitch = 1F;
             this.relative = false;
             this.attenuation = Attenuation.LINEAR;
@@ -118,7 +121,8 @@ public final class RiftAmbientSounds {
         @Override
         public void tick() {
             Minecraft client = Minecraft.getInstance();
-            if (client.level != level || client.screen instanceof RiftCreditsScreen
+            this.volume = CyberLifeConfig.RIFT_IDLE_VOLUME.get().floatValue();
+            if (volume <= 0F || client.level != level || client.screen instanceof RiftCreditsScreen
                     || !close(client, anchor) || !RiftGeometry.intact(level, anchor)) stop();
         }
     }

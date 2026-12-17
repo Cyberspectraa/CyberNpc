@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.town;
 
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+
 import com.cyberspectraa.cybernpc.intro.IntroSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -36,21 +38,22 @@ public final class TownWildSpawnProtection {
     public static List<Zone> spawnTownZones(ServerLevel level) {
         List<Zone> zones = new ArrayList<>(3);
         if (level.dimension() == Level.OVERWORLD)
-            zones.add(Zone.circle(level.getSharedSpawnPos(), WORLD_SPAWN_RADIUS));
+            zones.add(Zone.circle(level.getSharedSpawnPos(), CyberLifeConfig.SPAWN_RADIUS.get()));
         IntroSettings.Point arrival = IntroSettings.get(level.getServer()).arrival();
         if (arrival != null && arrival.dimension().equals(level.dimension())) {
-            Zone zone = Zone.circle(arrival.pos(), INTRO_ARRIVAL_RADIUS);
+            Zone zone = Zone.circle(arrival.pos(), CyberLifeConfig.ARRIVAL_RADIUS.get());
             if (!zones.contains(zone)) zones.add(zone);
         }
         // Optional existing landmark; no new command or marker block is necessary.
         TownLandmarks.Place town = TownLandmarks.get(level).find("spawn_town");
         if (town != null && town.dimension().equals(level.dimension().location().toString()))
             zones.add(new Zone(town.min().getX(), town.max().getX(),
-                    town.min().getZ(), town.max().getZ(), TOWN_MARGIN));
+                    town.min().getZ(), town.max().getZ(), CyberLifeConfig.TOWN_MARGIN.get()));
         return zones;
     }
 
     public static boolean blocksNaturalWildSpawn(ServerLevel level, BlockPos pos) {
+        if (!CyberLifeConfig.WILD_SPAWNS.get()) return true;
         for (Zone zone : spawnTownZones(level)) {
             if (zone.contains(pos)) return true;
         }

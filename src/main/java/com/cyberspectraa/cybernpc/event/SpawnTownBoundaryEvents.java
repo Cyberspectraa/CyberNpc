@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.event;
 
+import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+
 import com.cyberspectraa.cybernpc.CyberNpc;
 import com.cyberspectraa.cybernpc.town.TownWildSpawnProtection;
 import com.cyberspectraa.cybernpc.town.TownWildSpawnProtection.Zone;
@@ -32,7 +34,7 @@ public final class SpawnTownBoundaryEvents {
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END
+        if (!CyberLifeConfig.TOWN_EDGE.get() || event.phase != TickEvent.Phase.END
                 || !(event.level instanceof ServerLevel level)
                 || (level.dimension() != Level.OVERWORLD && level.dimension() != Level.NETHER)
                 || level.getGameTime() % INTERVAL != 0 || level.players().isEmpty()) return;
