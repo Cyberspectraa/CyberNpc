@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class CyberNpcNetwork {
-    private static final String PROTOCOL = "12";
+    private static final String PROTOCOL = "13";
 
     public static final SimpleChannel CHANNEL =
             NetworkRegistry.ChannelBuilder.named(
@@ -146,6 +146,9 @@ public final class CyberNpcNetwork {
                 .decoder(RiftLedgerPacket::decode)
                 .consumerMainThread(RiftLedgerPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(LetterReadPacket.class, nextId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LetterReadPacket::encode).decoder(LetterReadPacket::decode)
+                .consumerMainThread(LetterReadPacket::handle).add();
     }
 
     private CyberNpcNetwork() {

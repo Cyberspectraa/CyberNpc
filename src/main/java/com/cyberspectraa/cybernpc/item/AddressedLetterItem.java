@@ -1,6 +1,8 @@
 package com.cyberspectraa.cybernpc.item;
 
 import com.cyberspectraa.cybernpc.mail.MailItemData;
+import com.cyberspectraa.cybernpc.network.LetterReadPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -29,10 +31,8 @@ public final class AddressedLetterItem extends Item {
                         "This addressed letter has no valid address."
                 ));
             } else {
-                player.sendSystemMessage(Component.literal(
-                        "Addressed to " + draft.recipientName()
-                                + ". Post it in a Drop Box."
-                ));
+                if (player instanceof ServerPlayer reader)
+                    LetterReadPacket.send(reader,draft.senderName(),draft.recipientName(),draft.message(),true);
             }
         }
 

@@ -1,6 +1,8 @@
 package com.cyberspectraa.cybernpc.item;
 
 import com.cyberspectraa.cybernpc.mail.MailItemData;
+import com.cyberspectraa.cybernpc.network.LetterReadPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -28,11 +30,8 @@ public final class OpenedLetterItem extends Item {
             if (copy == null) {
                 player.sendSystemMessage(Component.literal("The letter is blank."));
             } else {
-                player.sendSystemMessage(Component.literal(
-                        "Letter from " + copy.senderName()
-                                + " to " + copy.recipientName() + ":"
-                ));
-                player.sendSystemMessage(Component.literal(copy.message()));
+                if (player instanceof ServerPlayer reader)
+                    LetterReadPacket.send(reader,copy.senderName(),copy.recipientName(),copy.message(),false);
             }
         }
 

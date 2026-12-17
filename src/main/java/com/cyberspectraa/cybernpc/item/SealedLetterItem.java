@@ -1,6 +1,8 @@
 package com.cyberspectraa.cybernpc.item;
 
 import com.cyberspectraa.cybernpc.mail.MailItemData;
+import com.cyberspectraa.cybernpc.network.LetterReadPacket;
+import net.minecraft.server.level.ServerPlayer;
 import com.cyberspectraa.cybernpc.mail.MailRecord;
 import com.cyberspectraa.cybernpc.mail.MailSavedData;
 import com.cyberspectraa.cybernpc.registry.ModItems;
@@ -47,10 +49,8 @@ public final class SealedLetterItem extends Item {
             return InteractionResultHolder.success(stack);
         }
 
-        player.sendSystemMessage(Component.literal(
-                "Letter from " + record.senderName() + ":"
-        ));
-        player.sendSystemMessage(Component.literal(record.message()));
+        if (player instanceof ServerPlayer reader)
+            LetterReadPacket.send(reader,record.senderName(),record.recipientName(),record.message(),false);
 
         MailSavedData.get(serverLevel).markRead(recordId, player.getUUID());
 

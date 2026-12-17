@@ -49,6 +49,7 @@ public final class LetterWritingScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
+        playerButtons.clear();
         loadOnlinePlayers();
 
         int selectorWidth = 104;
@@ -137,6 +138,8 @@ public final class LetterWritingScreen extends Screen {
                 )
                 .build();
         addRenderableWidget(sealButton);
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose())
+                .bounds(left+12,top+panelHeight-20,84,18).build());
 
         refreshPlayerPage();
         updateSealButton();
@@ -293,13 +296,8 @@ public final class LetterWritingScreen extends Screen {
                 0xFF9B7344
         );
 
-        graphics.drawCenteredString(
-                font,
-                "Write Letter",
-                left + panelWidth / 2,
-                top + 10,
-                0xFF3B2A1E
-        );
+        graphics.drawString(font,"Write Letter",
+                left + (panelWidth-font.width("Write Letter"))/2, top+10,0xFF3B2A1E,false);
 
         graphics.drawString(
                 font,
