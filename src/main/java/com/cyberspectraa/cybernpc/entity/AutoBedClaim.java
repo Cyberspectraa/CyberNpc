@@ -1,7 +1,5 @@
 package com.cyberspectraa.cybernpc.entity;
 
-import com.cyberspectraa.cybernpc.building.BuildingPointType;
-import com.cyberspectraa.cybernpc.building.BuildingSavedData;
 import com.cyberspectraa.cybernpc.town.NpcRoutineData;
 import com.cyberspectraa.cybernpc.ward.WardBounds;
 import net.minecraft.core.BlockPos;
@@ -16,7 +14,6 @@ import javax.annotation.Nullable;
 
 /** Stagger searches across NPCs. Read the bed entities in loaded chunks, never a volume of blocks. */
 final class AutoBedClaim {
-    private static final int RADIUS = 96;
     private static final int INTERVAL = 200;
 
     private AutoBedClaim() {}
@@ -45,10 +42,10 @@ final class AutoBedClaim {
         BlockPos work = current == null ? null : current.work();
         BlockPos best = null;
         double score = Double.POSITIVE_INFINITY;
-        int minX = Math.max(area.west(), origin.getX() - RADIUS) >> 4;
-        int maxX = Math.min(area.east() - 1, origin.getX() + RADIUS) >> 4;
-        int minZ = Math.max(area.north(), origin.getZ() - RADIUS) >> 4;
-        int maxZ = Math.min(area.south() - 1, origin.getZ() + RADIUS) >> 4;
+        int minX = area.west() >> 4;
+        int maxX = (area.east() - 1) >> 4;
+        int minZ = area.north() >> 4;
+        int maxZ = (area.south() - 1) >> 4;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 var chunk = level.getChunkSource().getChunkNow(x, z);
@@ -56,8 +53,7 @@ final class AutoBedClaim {
                 for (var entry : chunk.getBlockEntities().entrySet()) {
                     if (!(entry.getValue() instanceof BedBlockEntity)) continue;
                     BlockPos head = entry.getKey();
-                    if (!area.contains(head.getX(), head.getZ()) || head.equals(skip)
-                            || head.distSqr(origin) > RADIUS * RADIUS) continue;
+                    if (!area.contains(head.getX(), head.getZ()) || head.equals(skip)) continue;
                     double distance = head.distSqr(origin);
                     if (work != null && area.contains(work.getX(), work.getZ())) distance += head.distSqr(work) * 0.5;
                     if (distance >= score || data.claimedByOther(level, head, npc.getUUID())) continue;
@@ -83,9 +79,7 @@ final class AutoBedClaim {
             if (level.dimension().equals(player.getRespawnDimension())
                     && (head.equals(spawn) || foot.equals(spawn))) return true;
         }
-        var building = BuildingSavedData.get(level).getBuildingAt(level.dimension(), head);
-        if (building != null && building.points().stream().anyMatch(p -> p.type() == BuildingPointType.BED
-                && (head.equals(p.pos()) || foot.equals(p.pos())))) return true;
+        // Building bed markers describe locations, not individual ownership.
         return !level.getEntitiesOfClass(CyberNpcEntity.class, new AABB(head).inflate(48, 16, 48),
                 other -> other.getNpcType() == NpcType.WILD && head.equals(other.getClaimedBedPos())).isEmpty();
     }
