@@ -81,6 +81,7 @@ public final class MainSevenDefense {
         @Override
         public boolean canUse() {
             if (!isMainSeven(npc) || !npc.isAlive() || npc.isZombifying()
+                    || !TownWalk.allows(npc, npc.blockPosition())
                     || npc.tickCount % 8 != Math.floorMod(npc.getUUID().hashCode(), 8)) {
                 return false;
             }
@@ -90,6 +91,7 @@ public final class MainSevenDefense {
                     mob -> mob != npc
                             && mob.isAlive()
                             && mob instanceof Enemy
+                            && TownWalk.allows(npc, mob.blockPosition())
                             && !mob.isAlliedTo(npc)
                             && (mob.getTarget() == npc
                                 || npc.distanceToSqr(mob) <= CLOSE_DANGER_SQR)
@@ -107,6 +109,8 @@ public final class MainSevenDefense {
                     && enemy != null
                     && enemy.isAlive()
                     && enemy instanceof Enemy
+                    && TownWalk.allows(npc, npc.blockPosition())
+                    && TownWalk.allows(npc, enemy.blockPosition())
                     && !enemy.isAlliedTo(npc)
                     && npc.distanceToSqr(enemy) <= 144.0D
                     && startingSpot != null

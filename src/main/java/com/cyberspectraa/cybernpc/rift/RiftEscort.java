@@ -4,6 +4,7 @@ import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
 
 import com.cyberspectraa.cybernpc.dialogue.NpcDialogueController;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
+import com.cyberspectraa.cybernpc.entity.TownWalk;
 import com.cyberspectraa.cybernpc.CyberNpc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,8 @@ public final class RiftEscort {
     }
     public static boolean canStart(CyberNpcEntity npc, ServerPlayer player) {
         return CyberLifeConfig.RIFT_ESCORTS.get() && !active(npc) && NpcRiftDeparture.eligible(npc) && friends(npc, player)
-                && player.isAlive() && !player.isSpectator() && npc.level() == player.level();
+                && player.isAlive() && !player.isSpectator() && npc.level() == player.level()
+                && TownWalk.allows(npc, npc.blockPosition()) && TownWalk.allows(npc, player.blockPosition());
     }
     public static boolean start(CyberNpcEntity npc, ServerPlayer player) {
         if (!canStart(npc, player) || !NpcRiftDeparture.canBegin(npc)) return false;
@@ -84,6 +86,8 @@ public final class RiftEscort {
         ServerPlayer p = leader(npc, e);
         if (!CyberLifeConfig.RIFT_ESCORTS.get() || p == null || !p.isAlive() || p.isSpectator() || p.level() != npc.level()
                 || !NpcRiftDeparture.eligible(npc) || !friends(npc, p)
+                || !TownWalk.allows(npc, npc.blockPosition()) || !TownWalk.allows(npc, p.blockPosition())
+                || (e.target != null && !TownWalk.allows(npc, e.target))
                 || (e.target == null && npc.distanceToSqr(p) > MAX_FOLLOW_SQ)) {
             stop(npc);
             if (p != null) p.displayClientMessage(Component.literal(
@@ -96,7 +100,7 @@ public final class RiftEscort {
     /** An intact Rift calls this for nearby followers; walls block discovery. */
     public static void notice(CyberNpcEntity npc, BlockPos pos) {
         Escort e = ESCORTS.get(npc.getUUID());
-        if (e == null || e.target != null || !maintain(npc)) return;
+        if (e == null || e.target != null || !TownWalk.allows(npc, pos) || !maintain(npc)) return;
         Vec3 center = Vec3.atBottomCenterOf(pos).add(0, 1.1, 0);
         if (npc.getEyePosition().distanceToSqr(center) > SIGHT * SIGHT) return;
         if (npc.level().clip(new ClipContext(npc.getEyePosition(), center,

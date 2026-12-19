@@ -560,6 +560,11 @@ public class CyberNpcEntity extends PathfinderMob {
     }
 
     @Override
+    protected GroundPathNavigation createNavigation(Level level) {
+        return new TownNavigation(this, level);
+    }
+
+    @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new BuildingAwareOpenDoorGoal(this, true));
@@ -8423,6 +8428,7 @@ public class CyberNpcEntity extends PathfinderMob {
         public boolean canUse() {
             return !npc.isCombatActive()
                     && !npc.isBusyWithNeeds()
+                    && TownWalk.area(npc) == null
                     && npc.canWander()
                     && super.canUse();
         }
@@ -8431,6 +8437,7 @@ public class CyberNpcEntity extends PathfinderMob {
         public boolean canContinueToUse() {
             return !npc.isCombatActive()
                     && !npc.isBusyWithNeeds()
+                    && TownWalk.area(npc) == null
                     && npc.canWander()
                     && super.canContinueToUse();
         }

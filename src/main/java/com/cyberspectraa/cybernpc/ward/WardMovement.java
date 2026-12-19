@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.ward;
 
+import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
+import com.cyberspectraa.cybernpc.entity.TownWalk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -25,6 +27,12 @@ public final class WardMovement {
                 Mob mob = entry.getKey();
                 if (mob.level() != level || !mob.isAlive()) continue;
                 Vec3 from = entry.getValue();
+                // Pathfinding handles normal travel. Catch pushes and knockback across the edge.
+                if (mob instanceof CyberNpcEntity npc) {
+                    if (area.contains(from.x, from.z) && !area.contains(mob.getX(), mob.getZ())
+                            && TownWalk.area(npc) != null) move(npc, from);
+                    continue;
+                }
                 double radius = mob.getBbWidth() * 0.5;
                 if (!area.crosses(from.x, from.z, mob.getX(), mob.getZ(), radius)) continue;
                 if (!area.overlaps(from.x, from.z, radius)) {

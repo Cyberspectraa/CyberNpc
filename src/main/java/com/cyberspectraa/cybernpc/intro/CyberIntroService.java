@@ -2,6 +2,7 @@ package com.cyberspectraa.cybernpc.intro;
 
 import com.cyberspectraa.cybernpc.dialogue.NpcDialogueController;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
+import com.cyberspectraa.cybernpc.entity.TownWalk;
 import com.cyberspectraa.cybernpc.entity.NpcType;
 import com.cyberspectraa.cybernpc.network.CyberNpcNetwork;
 import com.cyberspectraa.cybernpc.network.IntroQueuePacket;
@@ -321,7 +322,8 @@ public final class CyberIntroService {
                         && pope.distanceToSqr(player) <= 23D) {
                     if (NpcDialogueController.openIntro(player, pope)) dialogueOpen = active;
                 } else if (now - session.stageTick >= POPE_TIMEOUT_TICKS) {
-                    if (pope != null && pope.level() == player.level()) {
+                    if (pope != null && pope.level() == player.level()
+                            && TownWalk.allows(pope, BlockPos.containing(player.getX() + 1.5D, player.getY(), player.getZ() + 1.5D))) {
                         pope.teleportTo(player.getX() + 1.5D, player.getY(),
                                 player.getZ() + 1.5D);
                         if (NpcDialogueController.openIntro(player, pope)) dialogueOpen = active;
@@ -574,6 +576,10 @@ public final class CyberIntroService {
         boolean approach = player != null && player.level() == level
                 && session != null && session.stage == Stage.GREETING;
         Vec3 target = approach ? player.position() : Vec3.atBottomCenterOf(wait.pos());
+        if (!TownWalk.allows(pope, BlockPos.containing(target))) {
+            pope.getNavigation().stop();
+            return true;
+        }
         double distance = pope.position().distanceToSqr(target);
         if (distance > (approach ? 9D : 3D)) {
             pope.getNavigation().moveTo(target.x, target.y, target.z, 0.95D);

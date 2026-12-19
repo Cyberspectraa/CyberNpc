@@ -29,6 +29,17 @@ public final class WardBoundsTest {
         WardBounds strip = WardBounds.between(-2, -9, -2, -1);
         check(strip.contains(-1.001, -0.001) && !strip.contains(-1, 0));
         check(strip.crosses(-4, -6, 1, -6, 0.3));
+        check(strip.returnX(-100) == -2 && strip.returnX(100) == -2);
+        check(w.returnX(-18) == -10 && w.returnX(10) == 2);
+        check(w.returnZ(-15) == -6 && w.returnZ(15) == 3);
+        for (int size = 1; size <= 128; size++) {
+            WardBounds area = WardBounds.between(-50, 30, size - 51, 31 - size);
+            for (int i = -180; i <= 180; i++) {
+                int x = area.returnX(i), z = area.returnZ(-i);
+                check(area.contains(x, z));
+                check(area.returnX(x) == x && area.returnZ(z) == z);
+            }
+        }
         System.out.println("WardBounds checks passed.");
     }
 }

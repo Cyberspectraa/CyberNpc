@@ -3,107 +3,181 @@ package com.cyberspectraa.cybernpc.entity;
 import com.cyberspectraa.cybernpc.dialogue.NpcDialogueController;
 import com.cyberspectraa.cybernpc.rift.RiftEscort;
 import com.cyberspectraa.cybernpc.town.NpcRoutineData;
+import com.cyberspectraa.cybernpc.ward.WardBounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumSet;
-import java.util.List;
 import javax.annotation.Nullable;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.Set;
 
-/** A single day/night routine. Combat and Rift escorts have higher goal priority. */
+/** One movement owner for a resident's return, daily routine or free time. */
 final class NpcRoutineGoal extends Goal {
     private final CyberNpcEntity npc;
     @Nullable private BlockPos target;
     @Nullable private BlockPos stand;
+    @Nullable private WardBounds lastArea;
     private boolean bedtime;
+    private boolean returning;
     private int retry;
 
     NpcRoutineGoal(CyberNpcEntity npc) {
-        this.npc=npc;setFlags(EnumSet.of(Flag.MOVE));
+        this.npc = npc;
+        setFlags(EnumSet.of(Flag.MOVE));
     }
-    @Override public boolean canUse() {
-        if(!(npc.level() instanceof ServerLevel level)||!npc.isAlive()||!NpcRoutineData.eligible(npc)
-                ||npc.isZombifying()||RiftEscort.active(npc)||NpcDialogueController.isConversing(npc))return false;
-        var r=NpcRoutineData.get(level).routine(level,npc.getUUID());
-        return r!=null && (level.isNight()?r.bed()!=null:r.work()!=null);
+
+    @Nullable
+    private BlockPos assignment(ServerLevel level) {
+        if (!NpcRoutineData.eligible(npc)) return null;
+        var routine = NpcRoutineData.get(level).routine(level, npc.getUUID());
+        if (routine == null) return null;
+        return level.isNight() ? routine.bed() : routine.work();
     }
-    @Override public boolean canContinueToUse(){return canUse();}
-    @Override public boolean requiresUpdateEveryTick(){return true;}
-    @Override public void start(){target=null;stand=null;retry=0;}
-    @Override public void stop(){
-        if(npc.isSleeping())npc.stopSleeping();
-        npc.getNavigation().stop();target=null;stand=null;retry=0;
+
+    @Override
+    public boolean canUse() {
+        if (!(npc.level() instanceof ServerLevel level) || !npc.isAlive() || npc.getNpcType() == NpcType.WILD
+                || npc.isZombifying() || RiftEscort.active(npc) || NpcDialogueController.isConversing(npc)) return false;
+        WardBounds area = TownWalk.area(npc);
+        if (area != null && !area.contains(npc.getX(), npc.getZ())) return true;
+        if (npc.isSpecialServiceNpc()) return false;
+        return area != null || assignment(level) != null;
     }
-    @Override public void tick(){
-        if(!(npc.level() instanceof ServerLevel level))return;
-        var r=NpcRoutineData.get(level).routine(level,npc.getUUID());
-        if(r==null)return;
-        boolean night=level.isNight();
-        BlockPos wanted=night?r.bed():r.work();
-        if(wanted==null)return;
-        if(night!=bedtime||!wanted.equals(target)){
-            if(npc.isSleeping())npc.stopSleeping();
-            npc.getNavigation().stop();target=wanted;stand=null;retry=0;bedtime=night;
+
+    @Override public boolean canContinueToUse() { return canUse(); }
+    @Override public boolean requiresUpdateEveryTick() { return true; }
+
+    @Override public void start() {
+        target = null;
+        stand = null;
+        lastArea = null;
+        returning = false;
+        retry = 0;
+    }
+
+    @Override public void stop() {
+        if (npc.isSleeping()) npc.stopSleeping();
+        npc.getNavigation().stop();
+    }
+
+    @Override public void tick() {
+        if (!(npc.level() instanceof ServerLevel level)) return;
+        WardBounds area = TownWalk.area(npc);
+        boolean outside = area != null && !area.contains(npc.getX(), npc.getZ());
+        boolean night = level.isNight();
+        BlockPos wanted = outside ? null : assignment(level);
+        if (wanted != null && area != null && (!area.contains(wanted.getX(), wanted.getZ())
+                || (night && level.hasChunkAt(wanted) && level.getBlockState(wanted).getBlock() instanceof BedBlock
+                    && !TownWalk.bedInside(npc, wanted)))) wanted = null;
+        if (area != lastArea || outside != returning || night != bedtime || !Objects.equals(wanted, target)) {
+            if (npc.isSleeping() && (outside || !night || wanted == null
+                    || !npc.getSleepingPos().filter(wanted::equals).isPresent())) npc.stopSleeping();
+            npc.getNavigation().stop();
+            lastArea = area;
+            target = wanted;
+            stand = null;
+            retry = 0;
+            bedtime = night;
+            returning = outside;
         }
-        if(!level.hasChunkAt(target)){
-            npc.getNavigation().stop();stand=null;return;
-        }
-        if(night){
-            if(!target.equals(NpcRoutineData.bedHead(level,target))){
-                if(npc.isSleeping())npc.stopSleeping();
-                npc.getNavigation().stop();stand=null;return;
+        if (outside) {
+            if (ready()) {
+                BlockPos here = npc.blockPosition();
+                BlockPos entry = new BlockPos(area.returnX(here.getX()), here.getY(), area.returnZ(here.getZ()));
+                retry = TownWalk.approach(npc, level, entry, 0.9) ? 5 : 30;
             }
-            if(npc.isSleeping()){npc.getNavigation().stop();return;}
-            if(level.getBlockState(target).getValue(BedBlock.OCCUPIED)){
-                npc.getNavigation().stop();stand=null;return;
-            }
-        }else if(level.getBlockState(target).isAir()){
-            npc.getNavigation().stop();stand=null;return;
+            return;
         }
-        if(stand!=null && (!canStand(level,stand)||npc.distanceToSqr(Vec3.atBottomCenterOf(stand))<=0.75D)){
-            if(canStand(level,stand)){
-                npc.getNavigation().stop();
-                if(night && !level.getBlockState(target).getValue(BedBlock.OCCUPIED)){
-                    npc.setSprinting(false);npc.startSleeping(target);
+        if (target == null) {
+            if (area != null && ready()) {
+                TownWalk.roam(npc, level, area, false);
+                retry = 40 + npc.getRandom().nextInt(81);
+            }
+            return;
+        }
+
+        if (level.hasChunkAt(target)) {
+            if (night) {
+                if (!target.equals(NpcRoutineData.bedHead(level, target))) {
+                    waitForAnchor();
+                    return;
                 }
+                if (npc.isSleeping()) return;
+                if (level.getBlockState(target).getValue(BedBlock.OCCUPIED)) {
+                    waitForAnchor();
+                    return;
+                }
+            } else if (level.getBlockState(target).isAir()) {
+                waitForAnchor();
                 return;
             }
-            stand=null;npc.getNavigation().stop();retry=0;
         }
-        if(--retry>0)return;
-        retry=40;
-        if(stand!=null && !npc.getNavigation().isDone())return;
-        stand=null;
-        // Only loaded, walkable spaces beside the chosen block; never teleport.
-        List<BlockPos> candidates=new ArrayList<>();
-        if(!night)candidates.add(target.above());
-        for(Direction direction:Direction.Plane.HORIZONTAL)candidates.add(target.relative(direction));
-        if(night){
-            BlockPos foot=target.relative(level.getBlockState(target).getValue(BedBlock.FACING).getOpposite());
-            for(Direction direction:Direction.Plane.HORIZONTAL)candidates.add(foot.relative(direction));
+
+        if (stand != null) {
+            if (arrived(stand) && TownWalk.floor(level, stand)) return;
+            stand = null;
+            retry = 0;
         }
-        candidates.sort(Comparator.comparingDouble(p->npc.distanceToSqr(Vec3.atBottomCenterOf(p))));
-        for(BlockPos candidate:candidates){
-            if(!canStand(level,candidate))continue;
-            if(npc.distanceToSqr(Vec3.atBottomCenterOf(candidate))<=0.75D){stand=candidate;retry=0;return;}
-            Path path=npc.getNavigation().createPath(candidate,0);
-            if(path!=null && path.canReach() && npc.getNavigation().moveTo(path,0.85D)){
-                stand=candidate;return;
+        if (!ready()) return;
+        if (npc.blockPosition().distSqr(target) > 24 * 24 || !level.hasChunkAt(target)) {
+            retry = TownWalk.approach(npc, level, target, 0.85) ? 5 : 30;
+            return;
+        }
+
+        // Search all legal sides together. A floor marker needs neighbouring spaces
+        // one block higher, while a wall-mounted marker may need spaces lower down.
+        Set<BlockPos> options = new LinkedHashSet<>();
+        if (!night) add(level, options, target.above());
+        sides(level, options, target);
+        if (night) sides(level, options, target.relative(level.getBlockState(target)
+                .getValue(BedBlock.FACING).getOpposite()));
+        for (BlockPos p : options) {
+            if (!arrived(p)) continue;
+            npc.getNavigation().stop();
+            stand = p;
+            if (night) {
+                npc.setSprinting(false);
+                npc.startSleeping(target);
+                stand = null;
             }
+            return;
+        }
+        retry = TownWalk.start(npc, options, target, 0.85) ? 5 : 30;
+    }
+
+    private boolean ready() {
+        if (!npc.getNavigation().isDone()) return false;
+        return --retry <= 0;
+    }
+
+    private boolean arrived(BlockPos p) {
+        return npc.distanceToSqr(Vec3.atBottomCenterOf(p)) <= 0.85;
+    }
+
+    private void waitForAnchor() {
+        if (npc.isSleeping()) npc.stopSleeping();
+        npc.getNavigation().stop();
+        stand = null;
+        retry = 10;
+    }
+
+    private void sides(ServerLevel level, Set<BlockPos> options, BlockPos base) {
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos side = base.relative(dir);
+            add(level, options, side);
+            add(level, options, side.above());
+            add(level, options, side.below());
         }
     }
-    private boolean canStand(ServerLevel level,BlockPos p){
-        return level.hasChunkAt(p)&&level.hasChunkAt(p.above())&&level.hasChunkAt(p.below())
-                &&level.getBlockState(p).getCollisionShape(level,p).isEmpty()
-                &&level.getBlockState(p.above()).getCollisionShape(level,p.above()).isEmpty()
-                &&level.getFluidState(p).isEmpty()
-                &&level.getBlockState(p.below()).isFaceSturdy(level,p.below(),Direction.UP);
+
+    private void add(ServerLevel level, Set<BlockPos> options, BlockPos p) {
+        if (TownWalk.allows(npc, p) && TownWalk.floor(level, p)
+                && !(level.getBlockState(p.below()).getBlock() instanceof BedBlock)) options.add(p);
     }
 }

@@ -11,6 +11,15 @@ public record WardBounds(int west, int north, int east, int south) {
         return x >= west && x < east && z >= north && z < south;
     }
 
+    /** Aim just inside the closest edge, including one-column wards. */
+    public int returnX(int x) { return inset(x, west, east); }
+    public int returnZ(int z) { return inset(z, north, south); }
+
+    private static int inset(int n, int lo, int hi) {
+        int margin = Math.min(2, (hi - lo - 1) / 2);
+        return Math.max(lo + margin, Math.min(hi - 1 - margin, n));
+    }
+
     public boolean overlaps(double x, double z, double radius) {
         return x + radius > west && x - radius < east
                 && z + radius > north && z - radius < south;

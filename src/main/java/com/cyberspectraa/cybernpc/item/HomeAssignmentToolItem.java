@@ -2,6 +2,7 @@ package com.cyberspectraa.cybernpc.item;
 
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
 import com.cyberspectraa.cybernpc.town.NpcRoutineData;
+import com.cyberspectraa.cybernpc.entity.TownWalk;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -57,6 +58,8 @@ public final class HomeAssignmentToolItem extends Item {
         String label=bed?"bed":"daytime spot";
         if(removing){
             tell(player,data.clear(level,id,pos,bed)?"Cleared "+tag.getString("Name")+"'s "+label+".":"That is not this NPC's assigned "+label+".");
+        }else if(!TownWalk.allows(npc,pos) || (bed && !TownWalk.bedInside(npc,pos))){
+            tell(player,bed?"Place both halves of the bed inside the Spawn Ward.":"Choose a daytime spot inside the Spawn Ward.");
         }else if(bed && level.getBlockState(pos).getValue(BedBlock.OCCUPIED)
                 && !(npc.isSleeping()&&npc.getSleepingPos().filter(pos::equals).isPresent())){
             tell(player,"That bed is occupied.");

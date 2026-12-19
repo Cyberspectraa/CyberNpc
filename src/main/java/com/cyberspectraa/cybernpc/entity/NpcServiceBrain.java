@@ -1,6 +1,8 @@
 package com.cyberspectraa.cybernpc.entity;
 
 import com.cyberspectraa.cybernpc.building.BuildingPointType;
+import com.cyberspectraa.cybernpc.dialogue.NpcDialogueController;
+import com.cyberspectraa.cybernpc.ward.WardBounds;
 import com.cyberspectraa.cybernpc.building.BuildingSavedData;
 import com.cyberspectraa.cybernpc.mail.MailItemData;
 import com.cyberspectraa.cybernpc.mail.MailRecord;
@@ -168,6 +170,12 @@ final class NpcServiceBrain {
             return;
         }
 
+        // The routine goal owns the walk back after a ward is placed or resized.
+        if (!TownWalk.allows(npc, npc.blockPosition())) {
+            if (role == NpcServiceRole.POPE) wakePope(level);
+            return;
+        }
+
         SpecialNpcSavedData data = SpecialNpcSavedData.get(level);
         SpecialNpcSavedData.SpecialNpcRecord record =
                 data.getRecord(npc.getSpecialNpcId());
@@ -215,6 +223,9 @@ final class NpcServiceBrain {
 
         if (role == NpcServiceRole.POPE) {
             tickPope(level, data, record);
+        } else if (role == NpcServiceRole.SHOPKEEPER || role == NpcServiceRole.GUILD_RECEPTIONIST) {
+            if (NpcDialogueController.isConversing(npc)) npc.getNavigation().stop();
+            else tickServicePost(level, data, record);
         }
     }
 
@@ -248,6 +259,7 @@ final class NpcServiceBrain {
             return false;
         }
 
+        if (panicBellPos != null && !TownWalk.allows(npc, panicBellPos)) panicBellPos = null;
         if (!panicBellRung) {
             if (panicBellPos == null) {
                 GuardAlarmSystem.alertGuards(
@@ -330,7 +342,7 @@ final class NpcServiceBrain {
                 threat.position()
         );
 
-        if (away != null) {
+        if (away != null && TownWalk.allows(npc, BlockPos.containing(away))) {
             npc.setSprinting(true);
             npc.getNavigation().moveTo(
                     away.x,
@@ -367,7 +379,8 @@ final class NpcServiceBrain {
                         BELL_SEARCH_RADIUS
                 )
         )) {
-            if (!level.getBlockState(pos).is(Blocks.BELL)) {
+            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(Blocks.BELL)
+                    || !TownWalk.allows(npc, pos)) {
                 continue;
             }
 
@@ -632,7 +645,7 @@ final class NpcServiceBrain {
                 ? null
                 : normalizePopeBedHead(level, bedPoint.pos());
 
-        if (bedHead != null && !isPopeBedOccupied(level, bedHead)) {
+        if (bedHead != null && TownWalk.bedInside(npc, bedHead) && !isPopeBedOccupied(level, bedHead)) {
             popeTarget = bedHead;
             Vec3 bedCenter = Vec3.atBottomCenterOf(bedHead);
 
@@ -887,8 +900,18 @@ final class NpcServiceBrain {
             guardAlertTicks--;
         }
 
+        if (guardAlarmBellPos != null && !TownWalk.allows(npc, guardAlarmBellPos)) guardAlarmBellPos = null;
+        if (guardRespondBellPos != null && !TownWalk.allows(npc, guardRespondBellPos)) {
+            guardRespondBellPos = null;
+            guardBellHoldTicks = 0;
+            npc.getNavigation().stop();
+        }
         LivingEntity target = resolveLiving(level, guardTargetId);
-        if (target == null || !target.isAlive()) {
+        if (target == null || !target.isAlive() || !isInsideGuardTown(level, record, target.blockPosition())) {
+            if (guardTargetId != null) {
+                npc.getNavigation().stop();
+                npc.setSprinting(false);
+            }
             guardTargetId = null;
             guardCallingBackup = false;
             guardAlarmBellPos = null;
@@ -995,6 +1018,19 @@ final class NpcServiceBrain {
             }
         }
 
+        WardBounds area = TownWalk.area(npc);
+        if (area != null) {
+            // A patrol has no fixed post or 48-block leash while the ward is active.
+            guardPatrolTarget = null;
+            npc.setSprinting(false);
+            if (record.returningToWork()) data.markReachedWork(record.specialId());
+            if (npc.getNavigation().isDone() && --guardPatrolPauseTicks <= 0) {
+                boolean walking = TownWalk.roam(npc, level, area, true);
+                guardPatrolPauseTicks = walking ? 40 + npc.getRandom().nextInt(61) : 30;
+            }
+            return;
+        }
+
         if (TownSystems.guardPostsEnabled() && tickGuardPostDuty(level, record)) {
             return;
         }
@@ -1007,12 +1043,7 @@ final class NpcServiceBrain {
             SpecialNpcSavedData.SpecialNpcRecord record,
             LivingEntity target
     ) {
-        SpecialNpcSavedData.Anchor work = record.work();
-
-        if (work != null
-                && work.dimension().equals(level.dimension())
-                && target.blockPosition().distSqr(work.pos())
-                > GUARD_TOWN_RADIUS_SQR) {
+        if (!isInsideGuardTown(level, record, target.blockPosition())) {
             npc.getNavigation().stop();
             npc.setSprinting(false);
             return false;
@@ -1111,6 +1142,8 @@ final class NpcServiceBrain {
             SpecialNpcSavedData.SpecialNpcRecord record,
             BlockPos pos
     ) {
+        WardBounds area = TownWalk.area(npc);
+        if (area != null) return area.contains(pos.getX(), pos.getZ());
         SpecialNpcSavedData.Anchor work = record.work();
 
         return work == null
@@ -1359,7 +1392,8 @@ final class NpcServiceBrain {
             BlockPos bellPos
     ) {
         if (NpcServiceRole.fromRole(npc.getRole())
-                != NpcServiceRole.GUARD) {
+                != NpcServiceRole.GUARD || !TownWalk.allows(npc, bellPos)
+                || (threat != null && !TownWalk.allows(npc, threat.blockPosition()))) {
             return;
         }
 
@@ -1397,7 +1431,7 @@ final class NpcServiceBrain {
                 : null;
     }
 
-    private void tickBanker(
+    private void tickServicePost(
             ServerLevel level,
             SpecialNpcSavedData data,
             SpecialNpcSavedData.SpecialNpcRecord record
@@ -1411,7 +1445,7 @@ final class NpcServiceBrain {
                         ? firstNonNull(record.home(), record.work())
                         : firstNonNull(record.work(), record.home()));
 
-        if (desired == null) {
+        if (desired == null || !TownWalk.allows(npc, desired.pos())) {
             npc.getNavigation().stop();
             return;
         }
@@ -1807,6 +1841,17 @@ final class NpcServiceBrain {
 
         repathCooldown = REPATH_INTERVAL;
 
+        if (!TownWalk.allows(npc, pos)) {
+            npc.getNavigation().stop();
+            if (pos.equals(popeTarget)) popeTarget = null;
+            return;
+        }
+        if (NpcServiceRole.fromRole(npc.getRole()) != NpcServiceRole.COURIER
+                && npc.level() instanceof ServerLevel level && npc.blockPosition().distSqr(pos) > 24 * 24) {
+            if (npc.getNavigation().isDone()) TownWalk.approach(npc, level, pos, speed);
+            return;
+        }
+
         npc.getNavigation().moveTo(
                 pos.getX() + 0.5D,
                 pos.getY(),
@@ -1883,6 +1928,10 @@ final class NpcServiceBrain {
                 return "moving through the church";
             }
             return "serving the church";
+        }
+
+        if (role == NpcServiceRole.SHOPKEEPER || role == NpcServiceRole.GUILD_RECEPTIONIST) {
+            return npc.getNavigation().isDone() ? "at the service desk" : "returning to the service desk";
         }
 
         if (role != NpcServiceRole.COURIER) {

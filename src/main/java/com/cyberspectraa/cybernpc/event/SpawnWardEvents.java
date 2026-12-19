@@ -1,5 +1,7 @@
 package com.cyberspectraa.cybernpc.event;
 
+import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
+import com.cyberspectraa.cybernpc.entity.TownWalk;
 import com.cyberspectraa.cybernpc.CyberNpc;
 import com.cyberspectraa.cybernpc.ward.SpawnWardData;
 import com.cyberspectraa.cybernpc.ward.WardBounds;
@@ -111,6 +113,11 @@ public final class SpawnWardEvents {
     public static void teleport(EntityTeleportEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
         WardBounds area = SpawnWardData.bounds(level);
+        if (area != null && event.getEntity() instanceof CyberNpcEntity npc && TownWalk.area(npc) != null
+                && area.contains(npc.getX(), npc.getZ()) && !area.contains(event.getTargetX(), event.getTargetZ())) {
+            event.setCanceled(true);
+            return;
+        }
         if (area != null && hostile(event.getEntity())
                 && area.overlaps(event.getTargetX(), event.getTargetZ(), event.getEntity().getBbWidth() * 0.5))
             event.setCanceled(true);
@@ -129,7 +136,12 @@ public final class SpawnWardEvents {
     public static void beforeMovement(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
         WardBounds area = SpawnWardData.bounds(level);
-        if (area == null || !hostile(mob)) return;
+        if (area == null) return;
+        if (mob instanceof CyberNpcEntity npc && TownWalk.area(npc) != null) {
+            if (area.contains(npc.getX(), npc.getZ())) SpawnWardData.get(level).movement.watch(npc);
+            return;
+        }
+        if (!hostile(mob)) return;
         Entity target = mob.getTarget();
         if (target != null && area.contains(target.getX(), target.getZ())) {
             mob.setTarget(null);
