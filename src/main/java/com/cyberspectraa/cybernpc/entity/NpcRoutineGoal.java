@@ -13,6 +13,8 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -27,8 +29,11 @@ final class NpcRoutineGoal extends Goal {
     private boolean returning;
     private int retry;
     private int failedBedRoutes;
-    @Nullable private BlockPos failedBed;
-    private int skipUntil;
+    private int sampleAt;
+    @Nullable private Vec3 sample;
+    @Nullable private BlockPos lastDeparture;
+    private int nextBedCheck;
+    @Nullable private Map<BlockPos, Integer> failedBeds;
 
     NpcRoutineGoal(CyberNpcEntity npc) {
         this.npc = npc;
@@ -73,8 +78,12 @@ final class NpcRoutineGoal extends Goal {
         if (!(npc.level() instanceof ServerLevel level)) return;
         WardBounds area = TownWalk.area(npc);
         boolean outside = area != null && !area.contains(npc.getX(), npc.getZ());
-        if (area != null && !outside) {
-            AutoBedClaim.tick(npc, level, area, npc.tickCount < skipUntil ? failedBed : null);
+        if (area != null && !outside && (area != lastArea || npc.tickCount >= nextBedCheck)) {
+            // Use a deadline. Dialogue and other goals can occupy the exact scheduled tick.
+            if (failedBeds != null) failedBeds.values().removeIf(until -> until <= npc.tickCount);
+            boolean claimed = AutoBedClaim.tick(npc, level, area,
+                    failedBeds == null ? Set.of() : failedBeds.keySet());
+            nextBedCheck = npc.tickCount + (claimed ? 100 : 40) + Math.floorMod(npc.getId(), 10);
         }
         boolean night = level.isNight();
         BlockPos wanted = outside ? null : assignment(level);
@@ -86,6 +95,8 @@ final class NpcRoutineGoal extends Goal {
                     || !npc.getSleepingPos().filter(wanted::equals).isPresent())) npc.stopSleeping();
             npc.getNavigation().stop();
             failedBedRoutes = 0;
+            sample = null;
+            lastDeparture = null;
             lastArea = area;
             target = wanted;
             stand = null;
@@ -144,9 +155,15 @@ final class NpcRoutineGoal extends Goal {
                 stand = null;
             }
         }
+        boolean stalled = night && stalledRoute();
         if (!ready()) return;
+        boolean vertical = night && BedRoute.differentFloor(npc, target);
         if (npc.blockPosition().distSqr(target) > 24 * 24 || !level.hasChunkAt(target)) {
-            retry = TownWalk.approach(npc, level, target, 0.85) ? 5 : 30;
+            boolean moving = stalled && vertical && BedRoute.start(npc, level, Set.of(), target, true);
+            if (!moving) moving = TownWalk.approach(npc, level, target, 0.85);
+            if (!moving && vertical && !stalled) moving = BedRoute.start(npc, level, Set.of(), target, false);
+            retry = moving ? 5 : 30;
+            if (night) checkBedRoute(level, moving);
             return;
         }
 
@@ -170,20 +187,45 @@ final class NpcRoutineGoal extends Goal {
             }
             return;
         }
-        boolean started = TownWalk.start(npc, options, target, 0.85);
+        boolean started = vertical
+                ? BedRoute.start(npc, level, options, target, stalled || failedBedRoutes > 0)
+                : TownWalk.start(npc, options, target, 0.85);
         retry = started ? 5 : 30;
-        if (started) failedBedRoutes = 0;
-        else if (night && area != null && ++failedBedRoutes >= 4) {
+        if (night) checkBedRoute(level, started);
+    }
+
+    private boolean stalledRoute() {
+        if (sample == null || npc.getNavigation().isDone() || npc.tickCount < sampleAt) return false;
+        boolean stuck = npc.distanceToSqr(sample) < 0.25;
+        sample = npc.position();
+        sampleAt = npc.tickCount + 60;
+        if (stuck) {
+            npc.getNavigation().stop();
+            retry = 0;
+        }
+        return stuck;
+    }
+
+    private void checkBedRoute(ServerLevel level, boolean started) {
+        // Starting the same path over and over without leaving the tile is also a failure.
+        BlockPos here = npc.blockPosition();
+        sample = started ? npc.position() : null;
+        sampleAt = npc.tickCount + 60;
+        if (started && !here.equals(lastDeparture)) failedBedRoutes = 0;
+        else if (++failedBedRoutes >= 4) {
             // Let an inaccessible automatic choice go. A manual assignment always wins.
             var data = NpcRoutineData.get(level);
             var current = data.routine(level, npc.getUUID());
-            if (current != null && current.automaticBed() && target.equals(current.bed())) {
-                failedBed = target;
-                skipUntil = npc.tickCount + 1200;
+            if (lastArea != null && current != null && current.automaticBed() && target.equals(current.bed())) {
+                npc.getNavigation().stop();
+                if (failedBeds == null) failedBeds = new HashMap<>();
+                failedBeds.put(target, npc.tickCount + 1200);
+                nextBedCheck = 0;
                 data.clear(level, npc.getUUID(), target, true);
             }
             failedBedRoutes = 0;
         }
+        lastDeparture = here;
     }
 
     private boolean ready() {

@@ -29,21 +29,32 @@ Long trips use intermediate destinations. Leave walkable access with headroom. B
 5. Check an unassigned character, guard patrols beyond 48 blocks from the original post, an outside alarm, a push at the edge, shop and guild returns, the Pope's greeting and a courier delivery outside town.
 6. Verify the ordinary Wild and zombie behaviours, existing spawn and explosion protection, and a restart with the ward still in place.
 
-## Church returns and automatic beds (0.45.39)
+## Church returns and automatic beds
 
-A death schedules the Main Seven, other ordinary Main/Town residents and existing service roles for an arrival at the saved intro point. If no intro arrival exists, the previous CyberServer or world spawn is used. Keep the arrival inside town with clear headroom. The light starts after 120 server ticks and the NPC returns 27 ticks later. If the church is unloaded or obstructed, the request stays queued and retries. CyberServer supplies the golden effect. A brief vanilla light column works without it.
+The active ward protects CyberNpc characters from damage inside town. A death outside the ward schedules the Main Seven, other ordinary Main/Town residents and existing service roles for an arrival at the saved intro point. If no intro arrival exists, the previous CyberServer or world spawn is used. Keep the arrival inside town with clear headroom. The light starts after 120 server ticks and the NPC returns 27 ticks later. If the church is unloaded or obstructed, the request stays queued and retries. CyberServer supplies the golden effect. A brief vanilla light column works without it.
 
 An ordinary resident keeps their original UUID, equipment, daytime block and bed. The return leaves their service ID empty so they remain eligible for normal dialogue and the Rift. Permanent admin removal, Rift departure, Wild NPC deaths and zombie NPC deaths do not schedule a return. A character lost before this update has no new death snapshot to restore.
 
-With a complete ward, ordinary Main and Town residents without a bed check nearby loaded chunks every ten seconds. They look within 96 blocks, prefer nearby beds with room to stand, and respect both ward edges and existing claims. A bed is assigned to only one resident. Occupied beds, villager reservations, beds registered as building points, nearby Wild claims, and online players' respawn beds are excluded. The search cannot identify unoccupied beds belonging to offline players exclusively from their offline spawn data.
+### Ward-wide bed claims (0.45.41)
 
-Manual assignments take priority. Assigning a bed with the Routine Tool makes that choice permanent until you clear or replace it. Clearing it allows automatic selection again. Breaking an automatically claimed bed frees the resident to choose another. An automatic bed that repeatedly fails local pathfinding is skipped for a minute. Guards, the courier and other service roles keep their duties.
+The Main Seven and other ordinary Main/Town residents share one list of beds per active Spawn Ward. There is no distance limit. The server checks loaded chunks in batches and also reads Minecraft's saved HOME locations without forcing terrain chunks to load. Discovery of distant rooms can take longer in a large ward. A bed on the boundary needs its facing checked to confirm that both halves are inside. Walking and sleeping still require the route and bed to be loaded.
+
+A resident without a bed checks about every two seconds and catches up after interruptions. Nearby beds and beds near work are preferred. An unoccupied player respawn bed or an old building marker can be used as a fallback. An actual sleeper, a villager home claim, a nearby Wild NPC's claim or an existing manual or automatic town assignment keeps the bed unavailable to other residents.
+
+The NPC Routine Tool still takes priority. A valid manual assignment survives a ward resize and resumes when the bed is back inside. Clearing or destroying a bed allows a new claim. Unloading a chunk alone never clears ownership. Repeatedly failed routes to automatic beds, including long trips, put that bed on hold for one minute for just the affected NPC. Other residents can still try it. Guards, the courier and other service roles keep their duties.
 
 During the day, an assigned resident holds the selected floor tile or stands beside the workstation. They return after a push and can defend themselves in melee range without chasing. They will not follow a player during their shift. Shopkeepers and receptionists call for guards from their desks. With no daytime assignment, residents can still roam the ward.
+
+### Upstairs bedrooms
+
+For a bed on another floor, a resident tries a complete route to a space beside the bed. If that fails, the resident looks for reachable stairs or a stair entrance within 14 blocks. This allows walking away from the bed to reach the stairs. After three seconds without movement on a bed path the NPC retries. Leave headroom, a clear landing and an accessible space beside the bed. A solid ceiling or a blocked stairwell cannot be crossed by teleporting.
 
 ### Additional checks on a test world
 
 1. Put two free beds and one occupied bed inside a complete ward. Spawn two ordinary residents. At night check that they use different beds. Assign one bed manually, break the other and provide a replacement. Restart and check both choices.
 2. Assign a floor block and a workbench. During the day push both residents one tile away and open and close dialogue. Confirm that they hold their posts again. Change to night, then back to day.
-3. Record a named resident's identity, equipment, bed and daytime block. Cause a normal combat death. Check the church light and one return, then check their scheduled walk and equipment. Repeat with the church unloaded, then return to the church.
+3. Record a named resident's identity, equipment, bed and daytime block. Cause a normal combat death outside the ward. Check the church light and one return, then check their scheduled walk and equipment. Repeat with the church unloaded, then return to the church.
 4. Confirm that a removed NPC and a Rift departure stay gone. Check one guard return, a courier delivery and a Pope greeting. Check that a Wild NPC does not join the return queue.
+5. Put the only available bed over 96 blocks away inside the ward. Check that a worker claims it without leaving their post by day. Check a bed spanning a chunk boundary, a bed crossing the ward edge, two residents competing for one bed, and a bed becoming free after a conversation.
+6. Block one resident's route to a distant bed. Confirm they try another option, while a different resident can still claim the first bed. Move a ward corner and confirm beds outside are excluded from new claims.
+7. Put a bed directly above a resident with the stairs on the far side of the room. Check that the resident climbs, walks to the bedside, sleeps and gets back to work at dawn. Close and reopen the stairs during the trip and check that the NPC retries.

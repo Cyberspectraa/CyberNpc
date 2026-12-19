@@ -49,6 +49,15 @@ public final class SpawnWardEvents {
                 && level.getServer().isSameThread()) SpawnWardData.get(level).checkChunk(chunk);
     }
 
+    @SubscribeEvent
+    public static void unloadChunk(ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk
+                && level.getServer().isSameThread()) {
+            SpawnWardData data = SpawnWardData.existing(level);
+            if (data != null) data.beds.unloaded(chunk.getPos());
+        }
+    }
+
     // Leave breeding, buckets, eggs, conversions, commands and constructed mobs alone.
     private static boolean automatic(MobSpawnType reason) {
         return reason != null && switch (reason) {
@@ -102,7 +111,7 @@ public final class SpawnWardEvents {
         event.getAffectedEntities().removeIf(entity -> area.contains(entity.getX(), entity.getZ()));
     }
 
-    private static boolean hostile(Entity entity) {
+    static boolean hostile(Entity entity) {
         if (!(entity instanceof Mob mob)) return false;
         if (mob instanceof TamableAnimal animal && animal.isTame()) return false;
         if (mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null) return false;
@@ -155,6 +164,7 @@ public final class SpawnWardEvents {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             SpawnWardData data = SpawnWardData.get(level);
             data.movement.finish(level, SpawnWardData.bounds(level));
+            data.beds.tick(level);
         }
     }
 }

@@ -17,6 +17,7 @@ public final class SpawnWardData extends SavedData {
     private static final ConcurrentMap<ServerLevel, SpawnWardData> LEVELS = new ConcurrentHashMap<>();
     private BlockPos first, second;
     public final WardMovement movement = new WardMovement();
+    public final WardBeds beds = new WardBeds();
     // World-generation workers only read this snapshot. Never access SavedData storage there.
     private volatile WardBounds bounds;
 
@@ -24,6 +25,8 @@ public final class SpawnWardData extends SavedData {
         return LEVELS.computeIfAbsent(level, l -> l.getDataStorage().computeIfAbsent(
                 SpawnWardData::load, SpawnWardData::new, KEY));
     }
+
+    public static SpawnWardData existing(ServerLevel level) { return LEVELS.get(level); }
 
     public static WardBounds bounds(ServerLevel level) {
         SpawnWardData data = LEVELS.get(level);
@@ -75,11 +78,13 @@ public final class SpawnWardData extends SavedData {
         else if (!pos.equals(second)) return;
         second = null;
         bounds = null;
+        beds.reset();
         setDirty();
     }
 
     /** Reconcile offline edits only when the corresponding full chunk is already present. */
     public void checkChunk(LevelChunk chunk) {
+        beds.loaded(chunk.getPos());
         check(chunk, second);
         check(chunk, first);
     }
