@@ -53,7 +53,7 @@ public final class RiftEscort {
                 && saved.getInt("Affection") >= CyberLifeConfig.ESCORT_AFFECTION.get();
     }
     public static boolean canStart(CyberNpcEntity npc, ServerPlayer player) {
-        return CyberLifeConfig.RIFT_ESCORTS.get() && !active(npc) && NpcRiftDeparture.eligible(npc) && friends(npc, player)
+        return CyberLifeConfig.RIFT_ESCORTS.get() && !active(npc) && !TownWalk.onDuty(npc) && NpcRiftDeparture.eligible(npc) && friends(npc, player)
                 && player.isAlive() && !player.isSpectator() && npc.level() == player.level()
                 && TownWalk.allows(npc, npc.blockPosition()) && TownWalk.allows(npc, player.blockPosition());
     }
@@ -85,7 +85,7 @@ public final class RiftEscort {
         if (e == null) return false;
         ServerPlayer p = leader(npc, e);
         if (!CyberLifeConfig.RIFT_ESCORTS.get() || p == null || !p.isAlive() || p.isSpectator() || p.level() != npc.level()
-                || !NpcRiftDeparture.eligible(npc) || !friends(npc, p)
+                || TownWalk.onDuty(npc) || !NpcRiftDeparture.eligible(npc) || !friends(npc, p)
                 || !TownWalk.allows(npc, npc.blockPosition()) || !TownWalk.allows(npc, p.blockPosition())
                 || (e.target != null && !TownWalk.allows(npc, e.target))
                 || (e.target == null && npc.distanceToSqr(p) > MAX_FOLLOW_SQ)) {

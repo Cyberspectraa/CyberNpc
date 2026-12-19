@@ -1,6 +1,7 @@
 package com.cyberspectraa.cybernpc.entity;
 
 import com.cyberspectraa.cybernpc.service.NpcServiceRole;
+import com.cyberspectraa.cybernpc.town.NpcRoutineData;
 import com.cyberspectraa.cybernpc.ward.SpawnWardData;
 import com.cyberspectraa.cybernpc.ward.WardBounds;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,14 @@ public final class TownWalk {
     public static boolean allows(CyberNpcEntity npc, BlockPos pos) {
         WardBounds area = area(npc);
         return area == null || area.contains(pos.getX(), pos.getZ());
+    }
+
+    /** Daytime assignments outrank idle strolls, pursuits and following a player. */
+    public static boolean onDuty(CyberNpcEntity npc) {
+        if (!(npc.level() instanceof ServerLevel level) || level.isNight() || !NpcRoutineData.eligible(npc))
+            return false;
+        var routine = NpcRoutineData.get(level).routine(level, npc.getUUID());
+        return routine != null && routine.work() != null && allows(npc, routine.work());
     }
 
     public static boolean bedInside(CyberNpcEntity npc, BlockPos head) {

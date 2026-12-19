@@ -26,6 +26,9 @@ final class NpcRoutineGoal extends Goal {
     private boolean bedtime;
     private boolean returning;
     private int retry;
+    private int failedBedRoutes;
+    @Nullable private BlockPos failedBed;
+    private int skipUntil;
 
     NpcRoutineGoal(CyberNpcEntity npc) {
         this.npc = npc;
@@ -70,6 +73,9 @@ final class NpcRoutineGoal extends Goal {
         if (!(npc.level() instanceof ServerLevel level)) return;
         WardBounds area = TownWalk.area(npc);
         boolean outside = area != null && !area.contains(npc.getX(), npc.getZ());
+        if (area != null && !outside) {
+            AutoBedClaim.tick(npc, level, area, npc.tickCount < skipUntil ? failedBed : null);
+        }
         boolean night = level.isNight();
         BlockPos wanted = outside ? null : assignment(level);
         if (wanted != null && area != null && (!area.contains(wanted.getX(), wanted.getZ())
@@ -79,6 +85,7 @@ final class NpcRoutineGoal extends Goal {
             if (npc.isSleeping() && (outside || !night || wanted == null
                     || !npc.getSleepingPos().filter(wanted::equals).isPresent())) npc.stopSleeping();
             npc.getNavigation().stop();
+            failedBedRoutes = 0;
             lastArea = area;
             target = wanted;
             stand = null;
@@ -120,9 +127,22 @@ final class NpcRoutineGoal extends Goal {
         }
 
         if (stand != null) {
-            if (arrived(stand) && TownWalk.floor(level, stand)) return;
-            stand = null;
-            retry = 0;
+            if (!TownWalk.floor(level, stand)) {
+                stand = null;
+                retry = 0;
+            } else if (onTile(stand)) {
+                if (!npc.getNavigation().isDone()) npc.getNavigation().stop();
+                npc.setSprinting(false);
+                return;
+            } else if (npc.blockPosition().distSqr(stand) <= 24 * 24) {
+                // A push should not silently turn the neighbouring tile into a new post.
+                if (!ready()) return;
+                if (TownWalk.start(npc, Set.of(stand), stand, 0.85)) {
+                    retry = 5;
+                    return;
+                }
+                stand = null;
+            }
         }
         if (!ready()) return;
         if (npc.blockPosition().distSqr(target) > 24 * 24 || !level.hasChunkAt(target)) {
@@ -133,12 +153,14 @@ final class NpcRoutineGoal extends Goal {
         // Search all legal sides together. A floor marker needs neighbouring spaces
         // one block higher, while a wall-mounted marker may need spaces lower down.
         Set<BlockPos> options = new LinkedHashSet<>();
-        if (!night) add(level, options, target.above());
-        sides(level, options, target);
+        // Stand on a floor marker. At a raised workbench use the clear floor beside it.
+        if (!night && isFloorMarker(level, target)) add(level, options, target.above());
+        if (options.isEmpty()) sides(level, options, target);
+        if (!night && options.isEmpty()) add(level, options, target.above());
         if (night) sides(level, options, target.relative(level.getBlockState(target)
                 .getValue(BedBlock.FACING).getOpposite()));
         for (BlockPos p : options) {
-            if (!arrived(p)) continue;
+            if (night ? !arrived(p) : !onTile(p)) continue;
             npc.getNavigation().stop();
             stand = p;
             if (night) {
@@ -148,12 +170,39 @@ final class NpcRoutineGoal extends Goal {
             }
             return;
         }
-        retry = TownWalk.start(npc, options, target, 0.85) ? 5 : 30;
+        boolean started = TownWalk.start(npc, options, target, 0.85);
+        retry = started ? 5 : 30;
+        if (started) failedBedRoutes = 0;
+        else if (night && area != null && ++failedBedRoutes >= 4) {
+            // Let an inaccessible automatic choice go. A manual assignment always wins.
+            var data = NpcRoutineData.get(level);
+            var current = data.routine(level, npc.getUUID());
+            if (current != null && current.automaticBed() && target.equals(current.bed())) {
+                failedBed = target;
+                skipUntil = npc.tickCount + 1200;
+                data.clear(level, npc.getUUID(), target, true);
+            }
+            failedBedRoutes = 0;
+        }
     }
 
     private boolean ready() {
         if (!npc.getNavigation().isDone()) return false;
         return --retry <= 0;
+    }
+
+    private boolean isFloorMarker(ServerLevel level, BlockPos block) {
+        if (!TownWalk.floor(level, block.above())) return false;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos side = block.relative(dir);
+            if (TownWalk.allows(npc, side) && TownWalk.floor(level, side)) return false;
+        }
+        return true;
+    }
+
+    private boolean onTile(BlockPos p) {
+        BlockPos feet = npc.blockPosition();
+        return feet.getX() == p.getX() && feet.getZ() == p.getZ() && arrived(p);
     }
 
     private boolean arrived(BlockPos p) {

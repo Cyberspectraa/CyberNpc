@@ -188,8 +188,11 @@ final class NpcServiceBrain {
             bellAlertCooldown--;
         }
 
-        if (role != NpcServiceRole.GUARD
-                && tickSpecialNpcDanger(level)) {
+        boolean atDesk = !level.isNight() && record.work() != null
+                && (role == NpcServiceRole.SHOPKEEPER || role == NpcServiceRole.GUILD_RECEPTIONIST)
+                && record.work().dimension().equals(level.dimension()) && TownWalk.allows(npc, record.work().pos());
+        if (atDesk && panicThreatId != null) clearPanic();
+        if (role != NpcServiceRole.GUARD && tickSpecialNpcDanger(level, atDesk)) {
             if (role == NpcServiceRole.POPE) {
                 wakePope(level);
             }
@@ -229,7 +232,7 @@ final class NpcServiceBrain {
         }
     }
 
-    private boolean tickSpecialNpcDanger(ServerLevel level) {
+    private boolean tickSpecialNpcDanger(ServerLevel level, boolean holdPost) {
         if (panicThreatId == null) {
             if (bellAlertCooldown > 0) {
                 return false;
@@ -246,6 +249,11 @@ final class NpcServiceBrain {
                 return false;
             }
 
+            if (holdPost) {
+                GuardAlarmSystem.alertGuards(level, npc.blockPosition(), threat);
+                bellAlertCooldown = BELL_ALERT_COOLDOWN_TICKS;
+                return false;
+            }
             panicThreatId = threat.getUUID();
             panicBellPos = findNearestBell(level);
             panicBellRung = false;
@@ -1450,11 +1458,14 @@ final class NpcServiceBrain {
             return;
         }
 
-        if (moveToAnchor(level, desired, 0.72D)) {
-            if (record.returningToWork()
-                    && desired == record.work()) {
-                data.markReachedWork(record.specialId());
-            }
+        if (!level.isNight() && desired.dimension().equals(level.dimension())
+                && level.hasChunkAt(desired.pos()) && TownWalk.floor(level, desired.pos())
+                && !npc.blockPosition().equals(desired.pos())) {
+            navigateTo(desired.pos(), 0.72D);
+            return;
+        }
+        if (moveToAnchor(level, desired, 0.72D) && record.returningToWork() && desired == record.work()) {
+            data.markReachedWork(record.specialId());
         }
     }
 

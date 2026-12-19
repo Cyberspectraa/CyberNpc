@@ -406,7 +406,7 @@ public class CyberNpcEntity extends PathfinderMob {
     private boolean utilityItemActive;
     private boolean emergencyEating;
     private boolean zombieConversionStarted;
-    private boolean suppressDeathLootForZombieConversion;
+    private boolean suppressTransferredEquipmentDrops;
 
     @Nullable
     private CyberNpcEntity suspiciousNpc;
@@ -7850,7 +7850,7 @@ public class CyberNpcEntity extends PathfinderMob {
 
     @Override
     protected void dropEquipment() {
-        if (suppressDeathLootForZombieConversion) {
+        if (suppressTransferredEquipmentDrops) {
             return;
         }
 
@@ -7873,11 +7873,15 @@ public class CyberNpcEntity extends PathfinderMob {
     }
 
     public void releasePersistentClaims() {
+        releasePersistentClaims(false);
+    }
+
+    private void releasePersistentClaims(boolean retainRoutine) {
         if (level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             CyberNpcWorldClaims.get(serverLevel).releaseOwner(getUUID());
             if (com.cyberspectraa.cybernpc.town.NpcRoutineData.eligible(this)) {
                 if (isSleeping()) stopSleeping();
-                com.cyberspectraa.cybernpc.town.NpcRoutineData.get(serverLevel).remove(getUUID());
+                if (!retainRoutine) com.cyberspectraa.cybernpc.town.NpcRoutineData.get(serverLevel).remove(getUUID());
             }
         }
 
@@ -7887,16 +7891,18 @@ public class CyberNpcEntity extends PathfinderMob {
 
     @Override
     public void die(DamageSource source) {
-        boolean specialServiceNpc = isSpecialServiceNpc();
+        if (dead) return;
+        boolean resident = com.cyberspectraa.cybernpc.town.NpcRoutineData.eligible(this);
+        boolean returnsToChurch = resident || (getNpcType() != NpcType.WILD && isSpecialServiceNpc());
 
-        boolean convertFromZombieKill = !specialServiceNpc
+        boolean convertFromZombieKill = !returnsToChurch
                 && !immuneToZombification()
                 && !level().isClientSide
                 && source.getEntity() instanceof Zombie
                 && getRandom().nextFloat() < ZOMBIE_KILL_CONVERSION_CHANCE;
 
-        if (convertFromZombieKill || specialServiceNpc) {
-            suppressDeathLootForZombieConversion = true;
+        if (convertFromZombieKill || returnsToChurch) {
+            suppressTransferredEquipmentDrops = true;
         }
 
         if (!level().isClientSide) {
@@ -7917,15 +7923,8 @@ public class CyberNpcEntity extends PathfinderMob {
             stowWeapons();
             setSprinting(false);
             setShiftKeyDown(false);
-            releasePersistentClaims();
-        }
-
-        if (!level().isClientSide) {
-            if (specialServiceNpc
-                    && level() instanceof ServerLevel serverLevel) {
-                SpecialNpcSavedData.get(serverLevel)
-                        .scheduleRespawn(this);
-            } else {
+            releasePersistentClaims(resident);
+            if (!returnsToChurch) {
                 if (source.getEntity() instanceof Player player
                         && !player.isCreative()
                         && !player.isSpectator()) {
@@ -7938,13 +7937,19 @@ public class CyberNpcEntity extends PathfinderMob {
         IronSpellsCompat.clearCasterState(this);
         super.die(source);
 
-        if (convertFromZombieKill && !zombieConversionStarted) {
+        // Forge can cancel a death. Only a completed death creates a return ticket.
+        if (dead && returnsToChurch && level() instanceof ServerLevel serverLevel) {
+            com.cyberspectraa.cybernpc.rift.RiftEscort.stop(this);
+            com.cyberspectraa.cybernpc.rift.NpcRiftDeparture.disarm(this);
+            SpecialNpcSavedData.get(serverLevel).scheduleRespawn(this);
+        }
+        if (dead && convertFromZombieKill && !zombieConversionStarted) {
             zombieConversionStarted = true;
             spawnZombieNpcAfterDeath();
             discard();
         }
 
-        suppressDeathLootForZombieConversion = false;
+        suppressTransferredEquipmentDrops = false;
     }
 
     @Override
@@ -8430,6 +8435,7 @@ public class CyberNpcEntity extends PathfinderMob {
                     && !npc.isBusyWithNeeds()
                     && TownWalk.area(npc) == null
                     && npc.canWander()
+                    && !TownWalk.onDuty(npc)
                     && super.canUse();
         }
 
@@ -8439,6 +8445,7 @@ public class CyberNpcEntity extends PathfinderMob {
                     && !npc.isBusyWithNeeds()
                     && TownWalk.area(npc) == null
                     && npc.canWander()
+                    && !TownWalk.onDuty(npc)
                     && super.canContinueToUse();
         }
 

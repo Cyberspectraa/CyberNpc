@@ -92,6 +92,7 @@ public final class MainSevenDefense {
                             && mob.isAlive()
                             && mob instanceof Enemy
                             && TownWalk.allows(npc, mob.blockPosition())
+                            && (!TownWalk.onDuty(npc) || npc.distanceToSqr(mob) <= ATTACK_RANGE_SQR)
                             && !mob.isAlliedTo(npc)
                             && (mob.getTarget() == npc
                                 || npc.distanceToSqr(mob) <= CLOSE_DANGER_SQR)
@@ -111,6 +112,7 @@ public final class MainSevenDefense {
                     && enemy instanceof Enemy
                     && TownWalk.allows(npc, npc.blockPosition())
                     && TownWalk.allows(npc, enemy.blockPosition())
+                    && (!TownWalk.onDuty(npc) || npc.distanceToSqr(enemy) <= ATTACK_RANGE_SQR)
                     && !enemy.isAlliedTo(npc)
                     && npc.distanceToSqr(enemy) <= 144.0D
                     && startingSpot != null
@@ -133,7 +135,7 @@ public final class MainSevenDefense {
             npc.getLookControl().setLookAt(enemy, 30.0F, 30.0F);
 
             if (npc.distanceToSqr(enemy) > ATTACK_RANGE_SQR) {
-                npc.getNavigation().moveTo(enemy, 1.08D);
+                if (!TownWalk.onDuty(npc)) npc.getNavigation().moveTo(enemy, 1.08D);
                 return;
             }
 
@@ -150,7 +152,7 @@ public final class MainSevenDefense {
             npc.getNavigation().stop();
             // Return to the spot where the fight began, but never teleport
             // the character or pull them across a large area of the town.
-            if (startingSpot != null && npc.distanceToSqr(startingSpot) > 4.0D) {
+            if (startingSpot != null && !TownWalk.onDuty(npc) && npc.distanceToSqr(startingSpot) > 4.0D) {
                 npc.getNavigation().moveTo(
                         startingSpot.x, startingSpot.y, startingSpot.z, 0.78D);
             }

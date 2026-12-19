@@ -549,6 +549,8 @@ public final class CyberIntroService {
                 Comparator.comparingDouble(n -> n.blockPosition().distSqr(wait.pos())))
                 .orElse(null);
         if (pope == null) {
+            // Do not create a second Pope during the short church respawn delay.
+            if (com.cyberspectraa.cybernpc.service.SpecialNpcSavedData.get(server).popeReturning()) return null;
             pope = ModEntities.CYBER_NPC.get().create(level);
             if (pope == null) return null;
             pope.moveTo(wait.pos().getX() + 0.5D, wait.pos().getY(),

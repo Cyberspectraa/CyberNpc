@@ -1,6 +1,7 @@
 package com.cyberspectraa.cybernpc.service;
 
-import com.cyberspectraa.cybernpc.compat.CyberServerCompat;
+import com.cyberspectraa.cybernpc.rift.RiftDepartureData;
+import com.cyberspectraa.cybernpc.town.NpcRoutineData;
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
 import com.cyberspectraa.cybernpc.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -158,13 +158,18 @@ public final class SpecialNpcSavedData extends SavedData {
             return;
         }
 
-        UUID specialId = ensureRegistered(npc);
-        if (specialId == null) {
-            return;
-        }
-
-        SpecialNpcRecord record = records.get(specialId);
-        if (record == null) {
+        // A resident uses a temporary queue entry keyed by its original entity UUID.
+        // Never assign a service ID to a resident (the Rift and routines depend on this).
+        SpecialNpcRecord record;
+        if (NpcRoutineData.eligible(npc)) {
+            record = records.computeIfAbsent(npc.getUUID(), SpecialNpcRecord::new);
+            record.resident = true;
+            record.role = npc.getRole();
+            record.name = npc.getName().getString();
+        } else if (npc.isSpecialServiceNpc()) {
+            record = records.get(ensureRegistered(npc));
+            if (record == null) return;
+        } else {
             return;
         }
 
@@ -180,95 +185,88 @@ public final class SpecialNpcSavedData extends SavedData {
         setDirty();
     }
 
+    public boolean popeReturning() {
+        return records.values().stream().anyMatch(r -> r.awaitingRespawn
+                && NpcServiceRole.fromRole(r.role) == NpcServiceRole.POPE);
+    }
+
     public void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
+        var pending = records.values().iterator();
+        while (pending.hasNext()) {
+            SpecialNpcRecord record = pending.next();
+            if (!record.awaitingRespawn || now < record.respawnAt
+                    || (record.beamStarted && now < record.materializeAt)) continue;
 
-        for (SpecialNpcRecord record : records.values()) {
-            if (!record.awaitingRespawn) {
+            Anchor arrival = record.beamStarted ? record.arrival : ChurchArrival.resolve(server);
+            ServerLevel level = arrival == null ? null : server.getLevel(arrival.dimension());
+            if (arrival == null || !ChurchArrival.ready(level, arrival.pos())) {
+                retry(record, now);
                 continue;
             }
-
-            if (!record.beamStarted && now >= record.respawnAt) {
-                CyberServerCompat.ArrivalTarget target =
-                        CyberServerCompat.resolveArrival(server);
-
-                record.arrival = new Anchor(
-                        target.level().dimension(),
-                        target.pos(),
-                        target.yaw()
-                );
+            if (record.resident && alreadyAccountedFor(server, record)) {
+                pending.remove();
+                setDirty();
+                continue;
+            }
+            if (!record.beamStarted) {
+                record.arrival = arrival;
                 record.beamStarted = true;
-                record.materializeAt =
-                        now + MATERIALIZE_AFTER_BEAM_TICKS;
-
-                double x = target.pos().getX() + 0.5D;
-                double y = target.pos().getY();
-                double z = target.pos().getZ() + 0.5D;
-                CyberServerCompat.startArrival(
-                        target.level(),
-                        x,
-                        y,
-                        z
-                );
-
+                record.materializeAt = now + MATERIALIZE_AFTER_BEAM_TICKS;
+                ChurchArrival.light(level, arrival.pos());
                 setDirty();
                 continue;
             }
 
-            if (record.beamStarted
-                    && now >= record.materializeAt) {
-                materialize(server, record);
+            if (!materialize(level, record, arrival)) {
+                retry(record, now);
+            } else if (record.resident) {
+                pending.remove();
+                setDirty();
             }
         }
     }
 
-    private void materialize(
-            MinecraftServer server,
-            SpecialNpcRecord record
-    ) {
-        Anchor arrival = record.arrival;
-        if (arrival == null) {
-            CyberServerCompat.ArrivalTarget fallback =
-                    CyberServerCompat.resolveArrival(server);
-            arrival = new Anchor(
-                    fallback.level().dimension(),
-                    fallback.pos(),
-                    fallback.yaw()
-            );
+    private static boolean alreadyAccountedFor(MinecraftServer server, SpecialNpcRecord record) {
+        String story = record.template.getString("CyberNpcStoryId");
+        if (!story.isBlank() && RiftDepartureData.get(server).departed(story)) return true;
+        for (ServerLevel level : server.getAllLevels()) {
+            var existing = level.getEntity(record.specialId);
+            if (existing != null && existing.isAlive()) return true;
         }
+        return false;
+    }
 
-        ServerLevel level = server.getLevel(arrival.dimension);
-        if (level == null) {
-            record.beamStarted = false;
-            record.respawnAt = server.overworld().getGameTime() + 40L;
-            return;
-        }
+    private void retry(SpecialNpcRecord record, long now) {
+        record.beamStarted = false;
+        record.arrival = null;
+        record.materializeAt = 0;
+        record.respawnAt = now + 40;
+        setDirty();
+    }
 
+    private boolean materialize(ServerLevel level, SpecialNpcRecord record, Anchor arrival) {
         CyberNpcEntity npc = ModEntities.CYBER_NPC.get().create(level);
-        if (npc == null) {
-            record.beamStarted = false;
-            record.respawnAt = server.overworld().getGameTime() + 40L;
-            return;
-        }
+        if (npc == null || record.template.isEmpty()) return false;
 
-        if (!record.template.isEmpty()) {
-            npc.load(record.template.copy());
-        }
-
-        npc.setSpecialNpcId(record.specialId);
-        npc.setRole(record.role);
-        if (record.name != null && !record.name.isBlank()) {
-            npc.setCustomName(
-                    net.minecraft.network.chat.Component.literal(
-                            record.name
-                    )
-            );
-            npc.setCustomNameVisible(true);
+        // This is a saved actor, not a new EVENT spawn. Running finalizeSpawn again
+        // can randomise it and makes it eligible for the ward's automatic-spawn veto.
+        npc.load(record.template.copy());
+        if (record.resident) {
+            npc.setUUID(record.specialId);
+            npc.setSpecialNpcId(null);
+        } else {
+            npc.setSpecialNpcId(record.specialId);
+            npc.setRole(record.role);
+            if (record.name != null && !record.name.isBlank()) {
+                npc.setCustomName(net.minecraft.network.chat.Component.literal(record.name));
+                npc.setCustomNameVisible(true);
+            }
         }
 
         npc.moveTo(
                 arrival.pos.getX() + 0.5D,
-                arrival.pos.getY(),
+                ChurchArrival.floorY(level, arrival.pos),
                 arrival.pos.getZ() + 0.5D,
                 arrival.yaw,
                 0.0F
@@ -278,28 +276,17 @@ public final class SpecialNpcSavedData extends SavedData {
         npc.setHealth(npc.getMaxHealth());
         npc.setPersistenceRequired();
 
-        npc.finalizeSpawn(
-                level,
-                level.getCurrentDifficultyAt(arrival.pos),
-                MobSpawnType.EVENT,
-                null,
-                null
-        );
-
-        if (!level.addFreshEntity(npc)) {
-            record.beamStarted = false;
-            record.respawnAt = server.overworld().getGameTime() + 40L;
-            return;
-        }
+        if (!level.noCollision(npc, npc.getBoundingBox()) || !level.addFreshEntity(npc)) return false;
 
         record.entityId = npc.getUUID();
         record.awaitingRespawn = false;
         record.beamStarted = false;
         record.respawnAt = 0L;
         record.materializeAt = 0L;
-        record.returningToWork = true;
+        record.returningToWork = !record.resident;
         record.arrival = null;
         setDirty();
+        return true;
     }
 
     @Nullable
@@ -379,6 +366,13 @@ public final class SpecialNpcSavedData extends SavedData {
         tag.remove("FallDistance");
         tag.remove("Fire");
         tag.remove("Air");
+        tag.remove("Passengers");
+        tag.remove("Leash");
+        tag.remove("SleepingX");
+        tag.remove("SleepingY");
+        tag.remove("SleepingZ");
+        tag.remove("ActiveEffects");
+        tag.remove("TicksFrozen");
 
         return tag;
     }
@@ -394,6 +388,7 @@ public final class SpecialNpcSavedData extends SavedData {
         @Nullable
         private Anchor work;
         private CompoundTag template = new CompoundTag();
+        private boolean resident;
         private boolean awaitingRespawn;
         private boolean beamStarted;
         private boolean returningToWork;
@@ -460,6 +455,7 @@ public final class SpecialNpcSavedData extends SavedData {
                 tag.put("Template", template.copy());
             }
 
+            if (resident) tag.putBoolean("Resident", true);
             tag.putBoolean("AwaitingRespawn", awaitingRespawn);
             tag.putBoolean("BeamStarted", beamStarted);
             tag.putBoolean("ReturningToWork", returningToWork);
@@ -495,6 +491,7 @@ public final class SpecialNpcSavedData extends SavedData {
             record.template = tag.contains("Template", Tag.TAG_COMPOUND)
                     ? tag.getCompound("Template").copy()
                     : new CompoundTag();
+            record.resident = tag.getBoolean("Resident");
             record.awaitingRespawn =
                     tag.getBoolean("AwaitingRespawn");
             record.beamStarted = tag.getBoolean("BeamStarted");

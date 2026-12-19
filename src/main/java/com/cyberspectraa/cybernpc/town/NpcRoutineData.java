@@ -20,7 +20,11 @@ import java.util.UUID;
 /** Two optional anchors per resident, no rooms, jobs, scans or chunk tickets. */
 public final class NpcRoutineData extends SavedData {
     private static final String KEY = "cybernpc_npc_routines";
-    public record Routine(String dimension, @Nullable BlockPos bed, @Nullable BlockPos work) {}
+    public record Routine(String dimension, @Nullable BlockPos bed, @Nullable BlockPos work, boolean automaticBed) {
+        public Routine(String dimension, @Nullable BlockPos bed, @Nullable BlockPos work) {
+            this(dimension, bed, work, false);
+        }
+    }
     private final Map<UUID,Routine> routines = new HashMap<>();
     private final Map<BedKey,UUID> beds = new HashMap<>();
     private record BedKey(String dimension, BlockPos pos) {}
@@ -45,13 +49,21 @@ public final class NpcRoutineData extends SavedData {
         Routine old=routine(level,id);
         if(bed && claimedByOther(level,pos,id)) return false;
         replace(id,new Routine(dimension(level),bed?pos.immutable():old==null?null:old.bed(),
-                bed?(old==null?null:old.work()):pos.immutable()));
+                bed?(old==null?null:old.work()):pos.immutable(), !bed && old!=null && old.automaticBed()));
+        return true;
+    }
+    /** Recheck ownership when committing a claim. Never replace a manual bed or a routine in another world. */
+    public boolean claimFreeBed(ServerLevel level, UUID id, BlockPos head) {
+        Routine old = routines.get(id);
+        if (old != null && (old.bed() != null || !old.dimension().equals(dimension(level)))) return false;
+        if (claimedByOther(level, head, id)) return false;
+        replace(id, new Routine(dimension(level), head.immutable(), old == null ? null : old.work(), true));
         return true;
     }
     public boolean clear(ServerLevel level,UUID id,BlockPos pos,boolean bed) {
         Routine r=routine(level,id);
         if(r==null || !pos.equals(bed?r.bed():r.work()))return false;
-        replace(id,new Routine(r.dimension(),bed?null:r.bed(),bed?r.work():null));
+        replace(id,new Routine(r.dimension(),bed?null:r.bed(),bed?r.work():null,!bed && r.automaticBed()));
         return true;
     }
     public void remove(UUID id) { replace(id,null); }
@@ -90,7 +102,7 @@ public final class NpcRoutineData extends SavedData {
             BlockPos bed=row.contains("Bed",Tag.TAG_LONG)?BlockPos.of(row.getLong("Bed")):null;
             BlockPos work=row.contains("Work",Tag.TAG_LONG)?BlockPos.of(row.getLong("Work")):null;
             if(bed!=null && d.beds.containsKey(new BedKey(dim,bed)))bed=null;
-            if(bed!=null||work!=null)d.replace(id,new Routine(dim,bed,work));
+            if(bed!=null||work!=null)d.replace(id,new Routine(dim,bed,work,bed!=null && row.getBoolean("AutoBed")));
         }
         return d;
     }
@@ -100,6 +112,7 @@ public final class NpcRoutineData extends SavedData {
             CompoundTag row=new CompoundTag();Routine r=entry.getValue();
             row.putUUID("Npc",entry.getKey());row.putString("Dimension",r.dimension());
             if(r.bed()!=null)row.putLong("Bed",r.bed().asLong());
+            if(r.automaticBed())row.putBoolean("AutoBed",true);
             if(r.work()!=null)row.putLong("Work",r.work().asLong());
             rows.add(row);
         }
