@@ -17,6 +17,7 @@
   "item.cybernpc.addressed_letter": "Addressed Letter",
   "item.cybernpc.sealed_letter": "Sealed Letter",
   "item.cybernpc.opened_letter": "Opened Letter",
+  "block.cybernpc.spawn_ward": "Spawn Ward",
   "block.cybernpc.drop_box": "Drop Box",
   "block.cybernpc.letter_box": "Letter Box",
   "itemGroup.cybernpc": "CyberNpc",

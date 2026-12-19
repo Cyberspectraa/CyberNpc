@@ -7,7 +7,7 @@ The legacy cybernpc-hud-client.toml and cybernpc-dialogue-client.toml are import
 Sections:
 - rpg_hud and dialogue: existing HUD, portrait, offsets and player voice.
 - wild_npcs: natural spawning, supplemental expeditions, local supplemental cap.
-- town: spawn/arrival protection radii, spawn_town landmark margin and boundary particles.
+- town: spawn/arrival protection radii, spawn_town landmark margin. The old show_boundary_particles setting is retired. Spawn Ward corners are saved in the world.
 - shops: automatic daily stock, catalogue size and per-item bundle cap; existing manual offers and saved sales remain untouched.
 - rift: trusted NPC escorts, minimum relationship for escorts (not general friendship), local ambient volume.
 

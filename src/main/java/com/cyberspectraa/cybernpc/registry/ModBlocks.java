@@ -2,6 +2,8 @@ package com.cyberspectraa.cybernpc.registry;
 
 import com.cyberspectraa.cybernpc.CyberNpc;
 import com.cyberspectraa.cybernpc.block.DropBoxBlock;
+import com.cyberspectraa.cybernpc.block.SpawnWardBlock;
+import net.minecraft.world.level.material.PushReaction;
 import com.cyberspectraa.cybernpc.block.LetterBoxBlock;
 import com.cyberspectraa.cybernpc.block.IslandRiftBlock;
 import com.cyberspectraa.cybernpc.block.GuardPostBlock;
@@ -18,6 +20,11 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, CyberNpc.MOD_ID);
+
+    public static final RegistryObject<Block> SPAWN_WARD =
+            BLOCKS.register("spawn_ward", () -> new SpawnWardBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.DEEPSLATE)
+                            .strength(-1.0F, 3600000.0F).pushReaction(PushReaction.BLOCK).noLootTable()));
 
     public static final RegistryObject<Block> DROP_BOX =
             BLOCKS.register("drop_box", () ->

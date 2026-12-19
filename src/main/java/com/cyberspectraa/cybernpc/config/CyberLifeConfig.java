@@ -23,7 +23,7 @@ public final class CyberLifeConfig {
     public static final ForgeConfigSpec.IntValue HUD_X, HUD_Y;
     public static final ForgeConfigSpec.EnumValue<Profile> PLAYER_VOICE;
     public static final ForgeConfigSpec.DoubleValue PLAYER_VOLUME, RIFT_IDLE_VOLUME;
-    public static final ForgeConfigSpec.BooleanValue WILD_SPAWNS, WILD_SUPPLEMENTAL, TOWN_EDGE,
+    public static final ForgeConfigSpec.BooleanValue WILD_SPAWNS, WILD_SUPPLEMENTAL,
             DAILY_STOCK, RIFT_ESCORTS;
     public static final ForgeConfigSpec.IntValue SPAWN_RADIUS, ARRIVAL_RADIUS, TOWN_MARGIN,
             WILD_LOCAL_CAP, DAILY_OFFERS, DAILY_BUNDLES, ESCORT_TRUST, ESCORT_AFFECTION;
@@ -50,7 +50,6 @@ public final class CyberLifeConfig {
         SPAWN_RADIUS = b.comment("Protected radius around Overworld spawn, in blocks.").defineInRange("world_spawn_radius", 192, 16, 512);
         ARRIVAL_RADIUS = b.comment("Protected radius around the intro arrival.").defineInRange("intro_arrival_radius", 192, 16, 512);
         TOWN_MARGIN = b.comment("Extra protection around the spawn_town landmark.").defineInRange("spawn_town_margin", 64, 0, 256);
-        TOWN_EDGE = b.comment("Show the cyan spawn-town boundary particles only to operators holding a Town Register.").define("show_boundary_particles", true);
         b.pop();
         b.push("shops");
         DAILY_STOCK = b.comment("Add rotating safe goods to shopkeepers; manual offers are unaffected.").define("automatic_daily_stock", true);

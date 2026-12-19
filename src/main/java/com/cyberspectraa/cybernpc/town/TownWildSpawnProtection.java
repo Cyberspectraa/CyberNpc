@@ -1,6 +1,8 @@
 package com.cyberspectraa.cybernpc.town;
 
 import com.cyberspectraa.cybernpc.config.CyberLifeConfig;
+import com.cyberspectraa.cybernpc.ward.SpawnWardData;
+import com.cyberspectraa.cybernpc.ward.WardBounds;
 
 import com.cyberspectraa.cybernpc.intro.IntroSettings;
 import net.minecraft.core.BlockPos;
@@ -9,7 +11,7 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Automatic spawn-town exclusion. Shared by both natural spawn paths and its visual edge. */
+/** Automatic exclusions and explicit wards apply to both natural Wild NPC spawn paths. */
 public final class TownWildSpawnProtection {
     public static final int TOWN_BELL_RADIUS = 320;
     public static final int REGISTERED_HOME_RADIUS = 144;
@@ -54,6 +56,8 @@ public final class TownWildSpawnProtection {
 
     public static boolean blocksNaturalWildSpawn(ServerLevel level, BlockPos pos) {
         if (!CyberLifeConfig.WILD_SPAWNS.get()) return true;
+        WardBounds ward = SpawnWardData.bounds(level);
+        if (ward != null && ward.contains(pos.getX(), pos.getZ())) return true;
         for (Zone zone : spawnTownZones(level)) {
             if (zone.contains(pos)) return true;
         }

@@ -321,6 +321,10 @@ public final class ModItems {
             ITEMS.register("rift_departure_ledger", () -> new RiftDepartureLedgerItem(
                     new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
+    public static final RegistryObject<Item> SPAWN_WARD =
+            ITEMS.register("spawn_ward", () -> new BlockItem(ModBlocks.SPAWN_WARD.get(),
+                    new Item.Properties().rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> ISLAND_RIFT =
             ITEMS.register("island_rift", () ->
                     new AdminRiftBlockItem(

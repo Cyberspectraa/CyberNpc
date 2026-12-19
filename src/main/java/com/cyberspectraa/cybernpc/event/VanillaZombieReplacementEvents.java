@@ -30,7 +30,8 @@ public final class VanillaZombieReplacementEvents {
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)
                 || event.getEntity().getType() != EntityType.ZOMBIE
-                || !(event.getEntity() instanceof Zombie original)) {
+                || !(event.getEntity() instanceof Zombie original)
+                || original.isSpawnCancelled()) {
             return;
         }
 
