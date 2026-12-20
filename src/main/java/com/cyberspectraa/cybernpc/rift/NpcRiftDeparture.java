@@ -132,6 +132,7 @@ public final class NpcRiftDeparture {
         server.overworld().getDataStorage().save();
         npc.releasePersistentClaims();
         npc.discard();
+        RiftQuestSync.refresh(server);
         return true;
     }
     /** Explicit contact test aid; no automatic escort or destination teleport. */
@@ -210,6 +211,7 @@ public final class NpcRiftDeparture {
             }
             data.removeNpc(id);
             server.overworld().getDataStorage().save();
+            RiftQuestSync.refresh(server);
             source.sendSuccess(() -> Component.literal("Restored " + RiftDepartureData.name(id)
                     + " from saved entity data. Departure cleared."), false);
             return 1;

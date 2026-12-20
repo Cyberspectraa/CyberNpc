@@ -198,6 +198,7 @@ public final class NpcDialogueScreen extends Screen {
         if (waitingForServer || index < 0 || index >= view.options().size()) return;
         DialogueView.Option choice = view.options().get(index);
         if ("leave".equals(choice.id())
+                || "rift_confirm".equals(choice.id())
                 || "intro_finish".equals(choice.id())) {
             CyberNpcNetwork.CHANNEL.sendToServer(
                     new DialogueChoicePacket(view.entityId(), choice.id()));

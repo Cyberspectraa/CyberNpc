@@ -8,6 +8,12 @@
   "redirect": "Right. What's next?",
   "subject_change": "Another problem, if you please.",
   "nodes": {
+    "rift_follow": {
+      "speech": "Give me a second to switch this off. There. I'm with you."
+    },
+    "rift_farewell": {
+      "speech": "I checked the latch twice. Then I went back and checked it again. Truth is, I wanted a few more minutes with you."
+    },
     "root": {
       "speech": "Do you need something fixed, or are we just talking?",
       "choices": [

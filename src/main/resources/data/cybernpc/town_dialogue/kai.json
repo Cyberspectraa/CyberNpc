@@ -8,6 +8,12 @@
   "redirect": "Anyway. What else is on your mind?",
   "subject_change": "Let's change the subject.",
   "nodes": {
+    "rift_follow": {
+      "speech": "Fine. But if you're taking the long way, I get to pick the music."
+    },
+    "rift_farewell": {
+      "speech": "I had a whole speech. It was awful. Just… leave a light on for me, yeah? I'll know which window was yours."
+    },
     "root": {
       "speech": "I've got a minute. Possibly two, if you're interesting.",
       "choices": [

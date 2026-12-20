@@ -8,6 +8,12 @@
   "redirect": "What else have you got for me?",
   "subject_change": "Before we wander too far off...",
   "nodes": {
+    "rift_follow": {
+      "speech": "You look like you're about to do something spectacularly unwise. I'm in."
+    },
+    "rift_farewell": {
+      "speech": "Pick a card. Go on. The ace of hearts, right? I put one in every pocket so you'd win this time. Keep it."
+    },
     "root": {
       "speech": "Well, look who decided to be interesting. What can I do for you?",
       "choices": [

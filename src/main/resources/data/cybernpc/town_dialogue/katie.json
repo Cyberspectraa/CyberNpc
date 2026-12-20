@@ -8,6 +8,12 @@
   "redirect": "Anyway, what else?",
   "subject_change": "Can I ask something else?",
   "nodes": {
+    "rift_follow": {
+      "speech": "Hang on, let me finish this stitch. Right. Where are we going?"
+    },
+    "rift_farewell": {
+      "speech": "You know that wonky bit in the scarf? That's where you made me laugh and I lost count. I could've fixed it. I like it better this way."
+    },
     "root": {
       "speech": "Oh, you're here. What are you doing?",
       "choices": [

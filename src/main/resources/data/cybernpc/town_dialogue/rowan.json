@@ -8,6 +8,12 @@
   "redirect": "That's alright. What else?",
   "subject_change": "Could I ask something else?",
   "nodes": {
+    "rift_follow": {
+      "speech": "Of course. I've packed enough bread for both of us."
+    },
+    "rift_farewell": {
+      "speech": "The first night I was here, someone moved along the bench to make room for me. Next time a stranger walks in, will you do that for them?"
+    },
     "root": {
       "speech": "Hello. It's nice to see someone stopping for a moment.",
       "choices": [

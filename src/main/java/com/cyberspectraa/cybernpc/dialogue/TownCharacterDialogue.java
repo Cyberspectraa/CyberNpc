@@ -288,6 +288,20 @@ public final class TownCharacterDialogue {
         return state.getInt("Trust") >= 2 && state.getInt("Affection") >= 1;
     }
 
+    /** Keep the original quest and story IDs used by existing saves. */
+    public static ResourceLocation personalQuestId(String storyId) {
+        return "town_npc_1".equals(storyId) ? KATIE_QUEST : secretQuestId(storyId);
+    }
+
+    static String riftLine(CyberNpcEntity npc, boolean farewell) {
+        Script script = scripts.get(npc.getStoryNpcId());
+        Node line = script == null ? null : script.nodes().get(farewell ? "rift_farewell" : "rift_follow");
+        if (line != null) return line.speech();
+        // Older dialogue packs may omit the new scenes.
+        return farewell ? "Once I cross, I can't come back. Are you ready to say goodbye?"
+                : "I trust you. Lead the way.";
+    }
+
     private static ResourceLocation secretQuestId(String storyId) {
         String name = switch (storyId) {
             case "mason" -> "kai_choso_plush";

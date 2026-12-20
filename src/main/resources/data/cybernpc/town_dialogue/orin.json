@@ -8,6 +8,12 @@
   "redirect": "Anyway. What else were you wondering?",
   "subject_change": "Could we follow a different thought?",
   "nodes": {
+    "rift_follow": {
+      "speech": "I was hoping you'd ask. I've been wondering what we'll see."
+    },
+    "rift_farewell": {
+      "speech": "Find those three stars over the church tonight. I'll look for them too. If I can see them from there, we'll have a meeting place."
+    },
     "root": {
       "speech": "Oh. I was thinking about something. Do you need me?",
       "choices": [

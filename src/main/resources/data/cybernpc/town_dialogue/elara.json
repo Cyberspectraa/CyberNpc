@@ -8,6 +8,12 @@
   "redirect": "What else have you seen?",
   "subject_change": "Another question, if you don't mind.",
   "nodes": {
+    "rift_follow": {
+      "speech": "Lead on. I'll mark the turns in case we need them."
+    },
+    "rift_farewell": {
+      "speech": "Here's where the map runs out. See that little mark by the road? That's where I met you. It's the only mark I drew from memory."
+    },
     "root": {
       "speech": "Well? Have you found anything worth talking about?",
       "choices": [

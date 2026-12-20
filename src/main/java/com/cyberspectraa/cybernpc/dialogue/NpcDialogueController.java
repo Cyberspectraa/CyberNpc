@@ -1,6 +1,7 @@
 package com.cyberspectraa.cybernpc.dialogue;
 
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 import com.cyberspectraa.cybernpc.entity.CyberNpcEntity;
@@ -43,7 +44,9 @@ public final class NpcDialogueController {
     // need to update their look direction. Never scan all players every tick.
     private static final Map<UUID, UUID> FACING = new HashMap<>();
 
-    private record Session(UUID npcUuid, String page, long expiresAt) {}
+    private record Session(UUID npcUuid, String page, long expiresAt, BlockPos offeredRift) {
+        Session(UUID npcUuid, String page, long expiresAt) { this(npcUuid, page, expiresAt, null); }
+    }
 
     private NpcDialogueController() {}
 
@@ -170,6 +173,13 @@ public final class NpcDialogueController {
             NpcShopService.open(player, npc);
             return;
         }
+        BlockPos rift = RiftEscort.farewellTarget(npc, player);
+        if (rift != null) {
+            SESSIONS.put(player.getUUID(), new Session(npc.getUUID(), "rift_farewell",
+                    player.level().getGameTime() + SESSION_LIFETIME, rift));
+            send(player, npc, "rift_farewell", "", TownCharacterDialogue.riftLine(npc, true));
+            return;
+        }
         String page = "root";
         SESSIONS.put(player.getUUID(),
             new Session(npc.getUUID(), page, player.level().getGameTime() + SESSION_LIFETIME));
@@ -279,6 +289,14 @@ public final class NpcDialogueController {
             return;
         }
 
+        if ("rift_confirm".equals(action)) {
+            clearSession(player);
+            if (!RiftEscort.confirm(npc, player, session.offeredRift())) {
+                player.displayClientMessage(Component.literal("The crossing has changed. Speak to me again by the Rift."), true);
+            }
+            return;
+        }
+
         String playerLine = validOptions.stream()
             .filter(o -> o.id().equals(action))
             .findFirst().orElseThrow().label();
@@ -288,7 +306,7 @@ public final class NpcDialogueController {
             boolean follow = "rift_follow".equals(action);
             String response;
             if (follow) response = RiftEscort.start(npc, player)
-                    ? "I trust you. Lead the way." : "I cannot leave with you right now.";
+                    ? TownCharacterDialogue.riftLine(npc, false) : "I cannot leave with you right now.";
             else {
                 if (RiftEscort.ownedBy(npc, player)) RiftEscort.stop(npc);
                 response = "All right. I will stay here.";
@@ -463,6 +481,11 @@ public final class NpcDialogueController {
         NpcServiceRole role = NpcServiceRole.fromRole(npc.getRole());
         List<DialogueView.Option> options = new ArrayList<>();
         boolean authored = TownCharacterDialogue.recognises(npc);
+        if ("rift_farewell".equals(page)) {
+            return List.of(option("area_back", "There's something I want to ask first."),
+                    option("rift_stay", "Stay here on the island."),
+                    option("rift_confirm", "Goodbye. Cross the Rift for good."));
+        }
         if (page.startsWith("area_")) {
             if (authored && TownCharacterDialogue.options(player, npc, "root").size() <= 1)
                 return TownCharacterDialogue.options(player, npc, "root");
